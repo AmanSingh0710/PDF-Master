@@ -7,6 +7,9 @@ export const metadata = {
     title: { default: "PaperPilot — PDF tools, made simple", template: "%s | PaperPilot" },
     description: "Merge, split, rotate, watermark and convert your files with PaperPilot's simple online PDF tools.",
     alternates: { canonical: "/" },
+    verification: {
+        google: "H36ZkaZZg9_TghcHCtdFqhdbMhRUSnU3n9vOJuRgZwM"
+    },
     openGraph: {
         title: "PaperPilot — PDF tools, made simple",
         description: "A calmer way to get everyday PDF tasks done.",
