@@ -83,9 +83,13 @@ async function extractPdfPages(buffer) {
         isEvalSupported: false,
     });
     let destroyed = false;
+    let ocrWorker = null;
     const destroy = async () => {
         if (destroyed) return;
         destroyed = true;
+        if (ocrWorker) {
+            await ocrWorker.terminate().catch(() => {});
+        }
         await task.destroy().catch((error) => {
             console.error("PDF.js destroy failed:", error);
         });
@@ -101,27 +105,78 @@ async function extractPdfPages(buffer) {
         for (let n = 1; n <= doc.numPages; n++) {
             const page = await doc.getPage(n);
             const content = await page.getTextContent();
+            const items = content.items.filter(
+                (item) =>
+                    typeof item.str === "string" &&
+                    item.str.trim().length > 0
+            );
             const lines = [];
-            let currentY = null;
             let current = "";
-            for (const item of content.items) {
-                if (!item.str) continue;
-                const y = Math.round(item.transform?.[5] ?? 0);
+            let currentY = null;
+            let previousRight = null;
+            const flushLine = () => {
+                if (current.trim()) {
+                    lines.push(current.trim());
+                }
+                current = "";
+                currentY = null;
+                previousRight = null;
+            };
+            for (const item of items) {
+                const x = Number(item.transform?.[4] || 0);
+                const y = Number(item.transform?.[5] || 0);
+                const width = Number(item.width || 0);
                 if (
                     currentY !== null &&
                     Math.abs(y - currentY) > 3
                 ) {
-                    lines.push(current.trim());
-                    current = "";
+                    flushLine();
                 }
-                current += `${item.str} `;
+                if (
+                    previousRight !== null &&
+                    x - previousRight > 18
+                ) {
+                    current += "\t";
+                } else if (current && !current.endsWith("\t")) {
+                    current += " ";
+                }
+                current += item.str;
                 currentY = y;
+                previousRight = x + width;
+                if (item.hasEOL) {
+                    flushLine();
+                }
             }
-            if (current.trim()) lines.push(current.trim());
+            flushLine();
+            let text = lines.join("\n").trim();
+            // OCR fallback for scanned/image-based PDF pages
+            if (!text) {
+                try {
+                    if (!ocrWorker) {
+                        const { createWorker } = await import("tesseract.js");
+                        ocrWorker = await createWorker("eng");
+                    }
+                    const rendered = await renderPage(page, 2);
+                    const result = await ocrWorker.recognize(
+                        rendered.buffer
+                    );
+                    text = String(result.data.text || "").trim();
+                    console.log(
+                        `OCR completed for PDF page ${n}`
+                    );
+                } catch (ocrError) {
+                    console.error(
+                        `OCR failed on page ${n}:`,
+                        ocrError.message
+                    );
+                }
+            }
             pages.push({
                 page,
-                text: lines.join("\n"),
-                lines,
+                text,
+                lines: text
+                    ? text.split(/\r?\n/).filter(Boolean)
+                    : [],
             });
         }
         return { doc, pages, destroy };
@@ -130,6 +185,7 @@ async function extractPdfPages(buffer) {
         throw error;
     }
 }
+
 
 async function renderPage(page, scale = 1.5) {
     const { canvas } = await loadPdfJs();
@@ -203,31 +259,46 @@ async function pdfToWord(buffer) {
     }
 }
 async function pdfToExcel(buffer) {
-    const { doc, pages, destroy } = await extractPdfPages(buffer);
+    const { pages, destroy } = await extractPdfPages(buffer);
     try {
-        const rows = [];
+        const rows = [
+            ["Source Page", "Column 1", "Column 2", "Column 3", "Column 4"],
+        ];
         for (const [index, page] of pages.entries()) {
-            for (const line of page.text.split("\n")) {
-                const cells = line.includes("\t")
-                    ? line.split("\t")
-                    : line.split(/\s{2,}/);
-                if (cells.some((cell) => cell.trim())) {
-                    rows.push([
-                        `Page ${index + 1}`,
-                        ...cells.map((cell) => cell.trim()),
-                    ]);
-                }
+            const lines = page.lines || [];
+            if (!lines.length) {
+                rows.push([
+                    `Page ${index + 1}`,
+                    "No readable text found",
+                ]);
+                continue;
             }
-            if (!page.text) {
-                rows.push([`Page ${index + 1}`, "No selectable text found"]);
+            for (const line of lines) {
+                const cells = line
+                    .split("\t")
+                    .map((cell) => cell.trim())
+                    .filter(Boolean);
+                if (!cells.length) continue;
+                rows.push([
+                    `Page ${index + 1}`,
+                    ...cells,
+                ]);
             }
         }
-        const sheet = XLSX.utils.aoa_to_sheet([
-            ["Source page", "Extracted content"],
-            ...rows,
-        ]);
+        const sheet = XLSX.utils.aoa_to_sheet(rows);
+        sheet["!cols"] = [
+            { wch: 15 },
+            { wch: 30 },
+            { wch: 25 },
+            { wch: 25 },
+            { wch: 25 },
+        ];
         const book = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(book, sheet, "Extracted data");
+        XLSX.utils.book_append_sheet(
+            book,
+            sheet,
+            "Extracted Data"
+        );
         return XLSX.write(book, {
             type: "buffer",
             bookType: "xlsx",
@@ -236,42 +307,57 @@ async function pdfToExcel(buffer) {
         await destroy();
     }
 }
+
 async function pdfToPowerPoint(buffer) {
     const pptxgen = (await import("pptxgenjs")).default;
     const pptx = new pptxgen();
     pptx.layout = "LAYOUT_WIDE";
-    const { doc, pages, destroy } = await extractPdfPages(buffer);
+    pptx.author = "PaperPilot";
+    pptx.subject = "PDF to PowerPoint conversion";
+    pptx.title = "Converted PDF";
+    pptx.company = "PaperPilot";
+    const { pages, destroy } = await extractPdfPages(buffer);
     try {
         pages.forEach((page, index) => {
             const slide = pptx.addSlide();
+            slide.background = {
+                color: "FFFFFF",
+            };
             slide.addText(`Page ${index + 1}`, {
                 x: 0.45,
-                y: 0.25,
+                y: 0.2,
                 w: 12,
                 h: 0.35,
                 fontSize: 10,
                 color: "777777",
+                margin: 0,
             });
-            slide.addText(
-                page.text || "No selectable text found on this page.",
-                {
-                    x: 0.55,
-                    y: 0.8,
-                    w: 12.1,
-                    h: 6.1,
-                    fontFace: "Aptos",
-                    fontSize: 16,
-                    valign: "top",
-                    margin: 0.08,
-                    fit: "shrink",
-                }
-            );
+            const text = (page.text || "No readable text found")
+                .replace(/\t/g, "    ");
+            slide.addText(text, {
+                x: 0.6,
+                y: 0.8,
+                w: 12.1,
+                h: 6.1,
+                fontFace: "Aptos",
+                fontSize: 16,
+                color: "222222",
+                valign: "top",
+                margin: 0.12,
+                breakLine: false,
+                paraSpaceAfterPt: 8,
+                fit: "shrink",
+                isTextBox: true,
+            });
         });
-        return await pptx.write({ outputType: "nodebuffer" });
+        return await pptx.write({
+            outputType: "nodebuffer",
+        });
     } finally {
         await destroy();
     }
 }
+
 async function pdfToJpg(buffer) {
     const { doc, pages, destroy } = await extractPdfPages(buffer);
     try {
@@ -467,21 +553,18 @@ export async function processAdvancedTool(tool, files, body = {}) {
             `${base}-images.zip`
         );
     }
-    if (tool === "pdf-to-text") {
-        const { doc, pages } = await extractPdfPages(input);
-        try {
-            const text = pages
-                .map((page, index) => `--- Page ${index + 1} ---\n${page.text}`)
-                .join("\n\n");
-            return result(
-                Buffer.from(text, "utf8"),
-                "text/plain; charset=utf-8",
-                `${base}.txt`
-            );
-        } finally {
-            await doc.destroy();
-        }
+   if (tool === "pdf-to-text") {
+    const { pages, destroy } = await extractPdfPages(input);
+    try {
+        const text = pages
+            .map((page, index) => `--- Page ${index + 1} ---\n${page.text || ""}`)
+            .join("\n\n");
+        return result(Buffer.from(text, "utf8"), "text/plain; charset=utf-8", `${base}.txt`);
+    } finally {
+        await destroy();
     }
+   }
+
     if (tool === "ocr") {
         return result(
             await ocrPdf(input),
