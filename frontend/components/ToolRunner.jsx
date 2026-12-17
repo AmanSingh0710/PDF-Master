@@ -117,33 +117,72 @@ export function ToolRunner({ tool }) {
             body.append("password", password);
         }
         body.append("page", pageNumber);
-        try {
-            const response = await fetch(`${API_URL}/api/tools/${tool.slug}`, {
-                method: "POST",
-                body,
-                credentials: "include",
-            });
-            if (!response.ok) {
-                const detail = await response.json().catch(() => null);
-                throw new Error(
-                    detail?.error ?? "We couldn't process this file. Please try again."
-                );
-            }
-            const blob = await response.blob();
-            const disposition = response.headers.get("content-disposition") ?? "";
-            const name =
-                /filename="?([^";]+)"?/i.exec(disposition)?.[1] ??
-                `${tool.slug}-result.pdf`;
-            setResult({ url: URL.createObjectURL(blob), name });
-        } catch (caught) {
-            setError(
-                caught instanceof Error
-                    ? caught.message
-                    : "The request failed. Check your connection and try again."
-            );
-        } finally {
-            setBusy(false);
-        }
+         
+try {
+    const response = await fetch(`${API_URL}/api/tools/${tool.slug}`, {
+        method: "POST",
+        body,
+        credentials: "include",
+    });
+
+    if (!response.ok) {
+        const detail = await response.json().catch(() => null);
+        throw new Error(
+            detail?.error ?? "We couldn't process this file. Please try again."
+        );
+    }
+
+    const disposition =
+        response.headers.get("content-disposition") ?? "";
+
+    const filenameMatch = disposition.match(
+        /filename\*?=(?:UTF-8''|")?([^";]+)/i
+    );
+
+    const extensionMap = {
+        "pdf-to-powerpoint": ".pptx",
+        "pdf-to-excel": ".xlsx",
+        "pdf-to-word": ".docx",
+        "word-to-pdf": ".pdf",
+        "excel-to-pdf": ".pdf",
+        "powerpoint-to-pdf": ".pdf",
+        "pdf-to-jpg": ".zip",
+        "pdf-to-text": ".txt",
+        "jpg-to-pdf": ".pdf",
+    };
+
+    let name = filenameMatch
+        ? decodeURIComponent(filenameMatch[1].replace(/"$/, "").trim())
+        : `${tool.slug}-result${extensionMap[tool.slug] || ".pdf"}`;
+
+    const expectedExtension = extensionMap[tool.slug];
+
+    if (
+        expectedExtension &&
+        !name.toLowerCase().endsWith(expectedExtension)
+    ) {
+        name = name.replace(/\.[^.]+$/, "") + expectedExtension;
+    }
+
+    const blob = await response.blob();
+
+    if (!blob.size) {
+        throw new Error("The generated file is empty.");
+    }
+
+    const url = URL.createObjectURL(blob);
+    setResult({ url, name });
+
+} catch (caught) {
+    setError(
+        caught instanceof Error
+            ? caught.message
+            : "The request failed. Please try again."
+    );
+} finally {
+    setBusy(false);
+}
+
     }
 
     const needsPages = ["split", "extract-pages", "delete-pages", "rotate", "organize"].includes(tool.slug);
