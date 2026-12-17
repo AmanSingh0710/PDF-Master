@@ -12,10 +12,10 @@ import { getRedisClient } from "./config/redis.js";
 
 export function createApp() {
     const app = express();
-    const origin = process.env.FRONTEND_ORIGIN;
+    const origin = process.env.FRONTEND_ORIGIN ?? "http://localhost:3000";
 
     // Trust reverse proxy headers (Nginx, Cloudflare, ALB) so req.ip and secure cookies work accurately.
-    if (process.env.TRUST_PROXY === "true" || process.env.NODE_ENV === "production" || origin === "http://localhost:3000") {
+    if (process.env.TRUST_PROXY === "true" || process.env.NODE_ENV === "production") {
         app.set("trust proxy", 1);
     }
 
