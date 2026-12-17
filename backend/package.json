@@ -14,17 +14,14 @@
     "test:smoke": "node scripts/smoke-test.mjs"
   },
   "dependencies": {
-<<<<<<< HEAD
     "@napi-rs/canvas": "^1.2.1",
     "bcryptjs": "^2.4.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "docx": "^9.17.0",
-=======
     "bcryptjs": "^2.4.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
->>>>>>> baf937a7ce88f562fc5ebd957db6b7ad3a8c0361
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "express-rate-limit": "^8.6.0",
@@ -35,7 +32,6 @@
     "mongoose": "^8.9.5",
     "multer": "^2.0.2",
     "pdf-lib": "^1.17.1",
-<<<<<<< HEAD
     "pdfjs-dist": "^6.5.438",
     "pptxgenjs": "^4.0.1",
     "rate-limit-redis": "^6.0.2",
@@ -43,11 +39,9 @@
     "sharp": "^0.35.6",
     "tesseract.js": "^7.0.0",
     "xlsx": "^0.18.5",
-=======
     "rate-limit-redis": "^6.0.2",
     "redis": "^6.4.0",
     "sharp": "^0.35.6",
->>>>>>> baf937a7ce88f562fc5ebd957db6b7ad3a8c0361
     "zod": "^4.6.7"
   }
 }
