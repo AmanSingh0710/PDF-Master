@@ -67,6 +67,7 @@ async function runCommand(command, args, options = {}) {
         throw new ToolError(detail || `${command} operation failed.`);
     }
 }
+
 async function loadPdfJs() {
     const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
     const canvas = await import("@napi-rs/canvas");
@@ -77,115 +78,68 @@ async function loadPdfJs() {
 }
 async function extractPdfPages(buffer) {
     const { pdfjs } = await loadPdfJs();
-    const task = pdfjs.getDocument({
-        data: new Uint8Array(buffer),
-        useSystemFonts: true,
-        isEvalSupported: false,
-    });
-    let destroyed = false;
-    let ocrWorker = null;
+    const task = pdfjs.getDocument({ data: new Uint8Array(buffer), useSystemFonts: true, isEvalSupported: false });
+    let ocrWorker = null, destroyed = false;
     const destroy = async () => {
         if (destroyed) return;
         destroyed = true;
-        if (ocrWorker) {
-            await ocrWorker.terminate().catch(() => {});
-        }
-        await task.destroy().catch((error) => {
-            console.error("PDF.js destroy failed:", error);
-        });
+        if (ocrWorker) { await ocrWorker.terminate().catch(() => {}); ocrWorker = null; }
+        await task.destroy().catch((error) => { console.error("PDF.js destroy failed:", error); });
     };
     try {
         const doc = await task.promise;
-        if (doc.numPages > 100) {
-            throw new ToolError(
-                "This tool supports PDFs up to 100 pages per request."
-            );
-        }
+        if (doc.numPages > 100) throw new ToolError("This tool supports PDFs up to 100 pages per request.");
         const pages = [];
         for (let n = 1; n <= doc.numPages; n++) {
             const page = await doc.getPage(n);
+            console.log(`[PDF] Extracting page ${n}/${doc.numPages}`);
             const content = await page.getTextContent();
-            const items = content.items.filter(
-                (item) =>
-                    typeof item.str === "string" &&
-                    item.str.trim().length > 0
-            );
+            const items = content.items.filter(item => typeof item.str === "string" && item.str.trim().length > 0);
             const lines = [];
-            let current = "";
-            let currentY = null;
-            let previousRight = null;
+            let current = "", currentY = null, previousRight = null;
             const flushLine = () => {
-                if (current.trim()) {
-                    lines.push(current.trim());
-                }
-                current = "";
-                currentY = null;
-                previousRight = null;
+                if (current.trim()) lines.push(current.trim());
+                current = ""; currentY = null; previousRight = null;
             };
             for (const item of items) {
-                const x = Number(item.transform?.[4] || 0);
-                const y = Number(item.transform?.[5] || 0);
-                const width = Number(item.width || 0);
-                if (
-                    currentY !== null &&
-                    Math.abs(y - currentY) > 3
-                ) {
-                    flushLine();
-                }
-                if (
-                    previousRight !== null &&
-                    x - previousRight > 18
-                ) {
-                    current += "\t";
-                } else if (current && !current.endsWith("\t")) {
-                    current += " ";
-                }
-                current += item.str;
-                currentY = y;
-                previousRight = x + width;
-                if (item.hasEOL) {
-                    flushLine();
-                }
+                const x = Number(item.transform?.[4] || 0), y = Number(item.transform?.[5] || 0), width = Number(item.width || 0);
+                if (currentY !== null && Math.abs(y - currentY) > 3) flushLine();
+                if (previousRight !== null && x - previousRight > 18) current += "\t";
+                else if (current && !current.endsWith("\t")) current += " ";
+                current += item.str; currentY = y; previousRight = x + width;
+                if (item.hasEOL) flushLine();
             }
             flushLine();
             let text = lines.join("\n").trim();
-            // OCR fallback for scanned/image-based PDF pages
-            if (!text) {
+            console.log(`[PDF] Page ${n}: extracted ${text.length} characters`);
+            if (text.replace(/\s/g, "").length < 30) {
                 try {
+                    console.log(`[OCR] Starting OCR on page ${n}`);
                     if (!ocrWorker) {
                         const { createWorker } = await import("tesseract.js");
                         ocrWorker = await createWorker("eng");
                     }
                     const rendered = await renderPage(page, 2);
-                    const result = await ocrWorker.recognize(
-                        rendered.buffer
-                    );
-                    text = String(result.data.text || "").trim();
-                    console.log(
-                        `OCR completed for PDF page ${n}`
-                    );
+                    const result = await ocrWorker.recognize(rendered.buffer);
+                    const ocrText = String(result.data.text || "").trim();
+                    console.log(`[OCR] Page ${n}: recognized ${ocrText.length} characters`);
+                    if (ocrText.replace(/\s/g, "").length > text.replace(/\s/g, "").length) text = ocrText;
                 } catch (ocrError) {
-                    console.error(
-                        `OCR failed on page ${n}:`,
-                        ocrError.message
-                    );
+                    console.error(`[OCR] Page ${n} failed:`, ocrError);
+                    throw new ToolError(`OCR failed on page ${n}: ${ocrError.message}`, 500);
                 }
             }
-            pages.push({
-                page,
-                text,
-                lines: text
-                    ? text.split(/\r?\n/).filter(Boolean)
-                    : [],
-            });
+            pages.push({ page, text, lines: text ? text.split(/\r?\n/).filter(line => line.trim()) : [] });
         }
+        const totalCharacters = pages.reduce((total, page) => total + page.text.replace(/\s/g, "").length, 0);
+        console.log(`[PDF] Extraction completed. Pages: ${pages.length}, Characters: ${totalCharacters}`);
+        if (totalCharacters === 0) throw new ToolError("No readable text found. The PDF may contain unsupported images or handwriting.");
         return { doc, pages, destroy };
     } catch (error) {
         await destroy();
         throw error;
     }
 }
-
 
 async function renderPage(page, scale = 1.5) {
     const { canvas } = await loadPdfJs();
