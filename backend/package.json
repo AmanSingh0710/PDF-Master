@@ -11,7 +11,9 @@
     "build": "node --check src/server.js",
     "start": "node src/server.js",
     "check": "node --check src/server.js",
-    "test:smoke": "node scripts/smoke-test.mjs"
+    "test:smoke": "node scripts/smoke-test.mjs",
+    "test:mongoose": "node scripts/mongoose-smoke-test.mjs",
+    "test:pptx-compatibility": "node scripts/pptx-compatibility-test.mjs"
   },
   "dependencies": {
     "@napi-rs/canvas": "^1.2.1",
@@ -19,9 +21,6 @@
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "docx": "^9.17.0",
-    "bcryptjs": "^2.4.3",
-    "cookie-parser": "^1.4.7",
-    "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "express-rate-limit": "^8.6.0",
@@ -29,7 +28,7 @@
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
     "jszip": "^3.10.2",
-    "mongoose": "^8.9.5",
+    "mongoose": "9.13.6",
     "multer": "^2.0.2",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
@@ -38,10 +37,12 @@
     "redis": "^6.4.0",
     "sharp": "^0.35.6",
     "tesseract.js": "^7.0.0",
-    "xlsx": "^0.18.5",
-    "rate-limit-redis": "^6.0.2",
-    "redis": "^6.4.0",
-    "sharp": "^0.35.6",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "^4.6.7"
+  },
+  "overrides": {
+    "pptxgenjs": {
+      "image-size": "2.0.3"
+    }
   }
 }

@@ -4,15 +4,21 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
     ArrowDownToLine,
+    ArrowDown,
+    ArrowUp,
     Check,
     FilePlus2,
+    GripVertical,
     LoaderCircle,
     RotateCcw,
+    RotateCw,
     ShieldCheck,
+    Trash2,
     Upload,
     X,
 } from "lucide-react";
 import { API_URL } from "@/lib/api";
+import { readProcessingStream } from "@/lib/processingStream.mjs";
 
 export function ToolRunner({ tool }) {
     const inputRef = useRef(null);
@@ -21,13 +27,27 @@ export function ToolRunner({ tool }) {
     const [pages, setPages] = useState("");
     const [text, setText] = useState("");
     const [angle, setAngle] = useState("90");
+    const [conversionMode, setConversionMode] = useState("exact");
+    const [redactionMode, setRedactionMode] = useState("text");
+    const [redactionTerms, setRedactionTerms] = useState("");
+    const [redactionAreas, setRedactionAreas] = useState("");
+    const [organizerPages, setOrganizerPages] = useState([]);
+    const [organizerSourcePageCount, setOrganizerSourcePageCount] = useState(0);
+    const [organizerLoading, setOrganizerLoading] = useState(false);
+    const [organizerDocumentVersion, setOrganizerDocumentVersion] = useState(0);
     const [busy, setBusy] = useState(false);
+    const [processingState, setProcessingState] = useState("");
+    const [progressMessage, setProgressMessage] = useState("");
     const [dragging, setDragging] = useState(false);
     const [error, setError] = useState("");
     const [result, setResult] = useState(null);
     const router = useRouter();
     const [password, setPassword] = useState("");
     const [pageNumber, setPageNumber] = useState("1");
+    const organizerPdfRef = useRef(null);
+    const draggedPageIndexRef = useRef(null);
+    const processingLockRef = useRef(false);
+    const abortControllerRef = useRef(null);
 
     useEffect(() => {
         if (files.length !== 1) {
@@ -40,12 +60,143 @@ export function ToolRunner({ tool }) {
     }, [files]);
 
     useEffect(() => {
+        if (tool.slug !== "organize" || files.length !== 1) {
+            organizerPdfRef.current = null;
+            setOrganizerPages([]);
+            setOrganizerSourcePageCount(0);
+            setOrganizerLoading(false);
+            return;
+        }
+
+        let cancelled = false;
+        let loadingTask;
+        async function loadPdf() {
+            setOrganizerLoading(true);
+            setError("");
+            setOrganizerPages([]);
+            setOrganizerSourcePageCount(0);
+            try {
+                const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+                pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+                    "pdfjs-dist/legacy/build/pdf.worker.mjs",
+                    import.meta.url
+                ).toString();
+                loadingTask = pdfjs.getDocument({
+                    data: new Uint8Array(await files[0].arrayBuffer()),
+                    isEvalSupported: false,
+                });
+                const document = await loadingTask.promise;
+                if (cancelled) return;
+                if (document.numPages > 100) {
+                    await loadingTask.destroy();
+                    loadingTask = null;
+                    throw new Error("The visual organizer supports PDFs up to 100 pages.");
+                }
+                organizerPdfRef.current = document;
+                setOrganizerSourcePageCount(document.numPages);
+                setOrganizerPages(
+                    Array.from({ length: document.numPages }, (_, index) => ({
+                        sourcePage: index + 1,
+                        rotation: 0,
+                        thumbnail: "",
+                    }))
+                );
+                setOrganizerDocumentVersion((version) => version + 1);
+            } catch (caught) {
+                if (!cancelled) {
+                    setOrganizerPages([]);
+                    setError(
+                        caught instanceof Error
+                            ? caught.message
+                            : "The PDF page previews could not be loaded."
+                    );
+                }
+            } finally {
+                if (!cancelled) setOrganizerLoading(false);
+            }
+        }
+        loadPdf();
+
+        return () => {
+            cancelled = true;
+            organizerPdfRef.current = null;
+            loadingTask?.destroy().catch((cleanupError) => {
+                console.error("PDF thumbnail document cleanup failed:", cleanupError);
+            });
+        };
+    }, [files, tool.slug]);
+
+    useEffect(() => {
+        if (tool.slug !== "organize" || !organizerPages.length) return;
+        const document = organizerPdfRef.current;
+        if (!document) return;
+        const pagesToRender = organizerPages.filter((page) => !page.thumbnail);
+        if (!pagesToRender.length) return;
+
+        let cancelled = false;
+        async function renderThumbnails() {
+            const thumbnails = new Map();
+            for (const pageInfo of pagesToRender) {
+                if (cancelled) return;
+                const page = await document.getPage(pageInfo.sourcePage);
+                const unscaled = page.getViewport({ scale: 1 });
+                const scale = Math.min(0.35, 160 / unscaled.width);
+                const viewport = page.getViewport({
+                    scale,
+                    rotation: page.rotate,
+                });
+                const canvas = window.document.createElement("canvas");
+                canvas.width = Math.ceil(viewport.width);
+                canvas.height = Math.ceil(viewport.height);
+                const context = canvas.getContext("2d", { alpha: false });
+                if (!context) throw new Error("A page thumbnail canvas could not be created.");
+                try {
+                    await page.render({ canvasContext: context, viewport }).promise;
+                    thumbnails.set(
+                        pageInfo.sourcePage,
+                        canvas.toDataURL("image/jpeg", 0.68)
+                    );
+                } finally {
+                    canvas.width = 0;
+                    canvas.height = 0;
+                    page.cleanup();
+                }
+            }
+            if (!cancelled) {
+                setOrganizerPages((current) =>
+                    current.map((page) => ({
+                        ...page,
+                        thumbnail: thumbnails.get(page.sourcePage) ?? page.thumbnail,
+                    }))
+                );
+            }
+        }
+        renderThumbnails().catch((caught) => {
+            if (!cancelled) {
+                setError(
+                    caught instanceof Error
+                        ? caught.message
+                        : "One or more page thumbnails could not be rendered."
+                );
+            }
+        });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [organizerDocumentVersion, organizerPages.length, tool.slug]);
+
+    useEffect(() => {
         return () => {
             if (result) {
                 URL.revokeObjectURL(result.url);
             }
         };
     }, [result]);
+
+    useEffect(() => {
+        return () => abortControllerRef.current?.abort();
+    }, []);
 
     function acceptFiles(incoming) {
         const chosen = Array.from(incoming);
@@ -76,6 +227,8 @@ export function ToolRunner({ tool }) {
             return;
         }
         setError("");
+        setProcessingState("");
+        setProgressMessage("");
         setFiles(
             tool.slug === "merge" || tool.slug === "jpg-to-pdf"
                 ? [...files, ...chosen]
@@ -83,109 +236,164 @@ export function ToolRunner({ tool }) {
         );
     }
 
+    function moveOrganizerPage(fromIndex, toIndex) {
+        setOrganizerPages((current) => {
+            if (
+                fromIndex < 0 ||
+                fromIndex >= current.length ||
+                toIndex < 0 ||
+                toIndex >= current.length ||
+                fromIndex === toIndex
+            ) {
+                return current;
+            }
+            const reordered = [...current];
+            const [moved] = reordered.splice(fromIndex, 1);
+            reordered.splice(toIndex, 0, moved);
+            return reordered;
+        });
+    }
+
     function reset() {
+        abortControllerRef.current?.abort();
+        abortControllerRef.current = null;
+        processingLockRef.current = false;
         if (result) {
             URL.revokeObjectURL(result.url);
         }
         setResult(null);
+        setProcessingState("");
+        setProgressMessage("");
         setFiles([]);
         setError("");
         setPages("");
         setText("");
+        setRedactionMode("text");
+        setRedactionTerms("");
+        setRedactionAreas("");
+        setOrganizerPages([]);
+        setOrganizerSourcePageCount(0);
         if (inputRef.current) {
             inputRef.current.value = "";
         }
     }
 
+    function cancelProcessing() {
+        if (!abortControllerRef.current) return;
+        setProcessingState("Cancelling");
+        setProgressMessage("Stopping the operation and cleaning up temporary work.");
+        abortControllerRef.current.abort();
+    }
+
     async function process() {
+        if (processingLockRef.current) return;
         if (!files.length) {
             setError("Choose a file before starting.");
             return;
         }
+        if (tool.slug === "organize" && !organizerPages.length) {
+            setError("Keep at least one page in the organizer before processing.");
+            return;
+        }
+        processingLockRef.current = true;
         setBusy(true);
         setError("");
+        setProcessingState("Uploading");
+        setProgressMessage(
+            files.length === 1
+                ? "Uploading your file."
+                : `Uploading ${files.length} files.`
+        );
+        const controller = new AbortController();
+        abortControllerRef.current = controller;
         const body = new FormData();
         files.forEach((file) => body.append("files", file));
-        if (pages) {
+        if (pages && tool.slug !== "organize") {
             body.append("pages", pages);
+        }
+        if (tool.slug === "organize") {
+            body.append(
+                "pages",
+                organizerPages.map((page) => page.sourcePage).join(",")
+            );
+            const rotations = Array(organizerSourcePageCount).fill(0);
+            organizerPages.forEach((page) => {
+                rotations[page.sourcePage - 1] = page.rotation;
+            });
+            body.append("rotations", rotations.join(","));
         }
         if (text) {
             body.append("text", text);
         }
         body.append("angle", angle);
+        if (tool.slug === "pdf-to-powerpoint") {
+            body.append("mode", conversionMode);
+        }
+        if (tool.slug === "redact") {
+            body.append("redactionMode", redactionMode);
+            body.append("terms", redactionTerms);
+            body.append("areas", redactionAreas);
+        }
         if (password) {
             body.append("password", password);
         }
         body.append("page", pageNumber);
-         
-try {
-    const response = await fetch(`${API_URL}/api/tools/${tool.slug}`, {
-        method: "POST",
-        body,
-        credentials: "include",
-    });
-
-    if (!response.ok) {
-        const detail = await response.json().catch(() => null);
-        throw new Error(
-            detail?.error ?? "We couldn't process this file. Please try again."
-        );
+        try {
+            const response = await fetch(
+                `${API_URL}/api/tools/${tool.slug}/stream`,
+                {
+                    method: "POST",
+                    body,
+                    credentials: "include",
+                    signal: controller.signal,
+                }
+            );
+            if (!response.ok) {
+                const detail = await response.json().catch(() => null);
+                throw new Error(
+                    detail?.error ?? "We couldn't process this file. Please try again."
+                );
+            }
+            const stream = await readProcessingStream(response, (state, message) => {
+                setProcessingState(state);
+                setProgressMessage(message);
+            });
+            const blob = new Blob(stream.outputChunks, {
+                type: stream.metadata.contentType,
+            });
+            if (!blob.size) throw new Error("The generated file is empty.");
+            const url = URL.createObjectURL(blob);
+            setResult({
+                url,
+                name: stream.metadata.filename,
+                warnings: stream.metadata.warnings ?? [],
+            });
+            setProcessingState("Completed");
+            setProgressMessage("Your file is ready to download.");
+        } catch (caught) {
+            if (controller.signal.aborted) {
+                setProcessingState("Cancelled");
+                setProgressMessage("Processing was cancelled.");
+            } else {
+                controller.abort();
+                setProcessingState("Failed");
+                setProgressMessage("Processing failed.");
+                setError(
+                    caught instanceof Error
+                        ? caught.message
+                        : "The request failed. Please try again."
+                );
+            }
+        } finally {
+            if (abortControllerRef.current === controller) {
+                abortControllerRef.current = null;
+            }
+            processingLockRef.current = false;
+            setBusy(false);
+        }
     }
 
-    const disposition =
-        response.headers.get("content-disposition") ?? "";
-
-    const filenameMatch = disposition.match(
-        /filename\*?=(?:UTF-8''|")?([^";]+)/i
-    );
-
-    const extensionMap = {
-        "pdf-to-powerpoint": ".pptx",
-        "pdf-to-excel": ".xlsx",
-        "pdf-to-word": ".docx",
-        "word-to-pdf": ".pdf",
-        "excel-to-pdf": ".pdf",
-        "powerpoint-to-pdf": ".pdf",
-        "pdf-to-jpg": ".zip",
-        "pdf-to-text": ".txt",
-        "jpg-to-pdf": ".pdf",
-    };
-
-    let name = filenameMatch
-        ? decodeURIComponent(filenameMatch[1].replace(/"$/, "").trim())
-        : `${tool.slug}-result${extensionMap[tool.slug] || ".pdf"}`;
-
-    const expectedExtension = extensionMap[tool.slug];
-
-    if (
-        expectedExtension &&
-        !name.toLowerCase().endsWith(expectedExtension)
-    ) {
-        name = name.replace(/\.[^.]+$/, "") + expectedExtension;
-    }
-
-    const blob = await response.blob();
-
-    if (!blob.size) {
-        throw new Error("The generated file is empty.");
-    }
-
-    const url = URL.createObjectURL(blob);
-    setResult({ url, name });
-
-} catch (caught) {
-    setError(
-        caught instanceof Error
-            ? caught.message
-            : "The request failed. Please try again."
-    );
-} finally {
-    setBusy(false);
-}
-
-    }
-
-    const needsPages = ["split", "extract-pages", "delete-pages", "rotate", "organize"].includes(tool.slug);
+    const needsPages = ["split", "extract-pages", "delete-pages", "rotate"].includes(tool.slug);
     const needsText = ["watermark", "edit", "sign"].includes(tool.slug);
     const needsPassword = ["protect", "unlock"].includes(tool.slug);
     const isImage = tool.accepts === "image";
@@ -227,10 +435,25 @@ try {
                 <p className="mt-2 text-sm text-muted dark:text-slate-400">
                     {result.name}
                 </p>
+                {result.warnings?.length > 0 && (
+                    <ul className="mx-auto mt-4 max-w-2xl space-y-2 rounded-xl bg-amber-50 p-4 text-left text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                        {result.warnings.map((warning) => (
+                            <li key={warning}>{warning}</li>
+                        ))}
+                    </ul>
+                )}
                 <div className="mt-7 flex flex-wrap justify-center gap-3">
                     <a
                         href={result.url}
                         download={result.name}
+                        onClick={(event) => {
+                            if (result.url) return;
+                            event.preventDefault();
+                            setResult(null);
+                            setProcessingState("Failed");
+                            setProgressMessage("The local download is no longer available.");
+                            setError("The download expired. Process the file again to create a fresh result.");
+                        }}
                         className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-bold text-white hover:bg-brand-dark"
                     >
                         <ArrowDownToLine size={17} />
@@ -349,7 +572,7 @@ try {
                         ))}
                     </ul>
 
-                    {previewUrl && (
+                    {previewUrl && tool.slug !== "organize" && (
                         <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
                             {tool.accepts === "pdf" ? (
                                 <iframe
@@ -366,11 +589,224 @@ try {
                             )}
                         </div>
                     )}
+
+                    {tool.slug === "organize" && (
+                        <section
+                            aria-label="Visual PDF page organizer"
+                            className="mt-5 rounded-2xl border border-slate-200 p-4 dark:border-slate-700"
+                        >
+                            <div className="mb-4">
+                                <h3 className="font-bold text-ink dark:text-white">
+                                    Page order ({organizerPages.length} of {organizerSourcePageCount})
+                                </h3>
+                                <p className="mt-1 text-xs text-muted dark:text-slate-400">
+                                    Drag pages to reorder. Use the controls to move, rotate, or remove a page.
+                                </p>
+                            </div>
+                            {organizerLoading ? (
+                                <p className="flex items-center gap-2 text-sm text-muted" role="status">
+                                    <LoaderCircle size={16} className="animate-spin" />
+                                    Loading PDF pages…
+                                </p>
+                            ) : organizerPages.length > 0 ? (
+                                <ul className="grid gap-3 sm:grid-cols-2">
+                                    {organizerPages.map((page, index) => (
+                                        <li
+                                            key={page.sourcePage}
+                                            draggable
+                                            onDragStart={(event) => {
+                                                draggedPageIndexRef.current = index;
+                                                event.dataTransfer.effectAllowed = "move";
+                                                event.dataTransfer.setData("text/plain", String(index));
+                                            }}
+                                            onDragOver={(event) => event.preventDefault()}
+                                            onDrop={(event) => {
+                                                event.preventDefault();
+                                                const transferredIndex =
+                                                    event.dataTransfer.getData("text/plain");
+                                                const fromIndex = transferredIndex
+                                                    ? Number(transferredIndex)
+                                                    : draggedPageIndexRef.current;
+                                                if (Number.isInteger(fromIndex)) {
+                                                    moveOrganizerPage(fromIndex, index);
+                                                }
+                                                draggedPageIndexRef.current = null;
+                                            }}
+                                            onDragEnd={() => {
+                                                draggedPageIndexRef.current = null;
+                                            }}
+                                            className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-950"
+                                        >
+                                            <GripVertical
+                                                size={18}
+                                                aria-hidden="true"
+                                                className="shrink-0 cursor-grab text-slate-400"
+                                            />
+                                            <div className="flex h-28 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
+                                                {page.thumbnail ? (
+                                                    <img
+                                                        src={page.thumbnail}
+                                                        alt={`Preview of PDF page ${page.sourcePage}`}
+                                                        className="max-h-full max-w-full object-contain"
+                                                        style={{
+                                                            transform: `rotate(${page.rotation}deg) scale(${page.rotation % 180 ? 0.72 : 1})`,
+                                                        }}
+                                                    />
+                                                ) : (
+                                                    <LoaderCircle
+                                                        size={18}
+                                                        className="animate-spin text-slate-400"
+                                                        aria-label="Rendering page preview"
+                                                    />
+                                                )}
+                                            </div>
+                                            <div className="min-w-0 flex-1">
+                                                <p className="truncate text-sm font-bold text-ink dark:text-white">
+                                                    Page {page.sourcePage}
+                                                </p>
+                                                <p className="text-xs text-muted dark:text-slate-400">
+                                                    Position {index + 1}
+                                                </p>
+                                                <div className="mt-2 flex flex-wrap gap-1">
+                                                    <button
+                                                        type="button"
+                                                        aria-label={`Move page ${page.sourcePage} up`}
+                                                        title="Move up"
+                                                        disabled={index === 0}
+                                                        onClick={() => moveOrganizerPage(index, index - 1)}
+                                                        className="rounded-md border border-slate-200 p-1.5 text-ink disabled:opacity-40 dark:border-slate-700 dark:text-white"
+                                                    >
+                                                        <ArrowUp size={15} />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        aria-label={`Move page ${page.sourcePage} down`}
+                                                        title="Move down"
+                                                        disabled={index === organizerPages.length - 1}
+                                                        onClick={() => moveOrganizerPage(index, index + 1)}
+                                                        className="rounded-md border border-slate-200 p-1.5 text-ink disabled:opacity-40 dark:border-slate-700 dark:text-white"
+                                                    >
+                                                        <ArrowDown size={15} />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        aria-label={`Rotate page ${page.sourcePage} clockwise`}
+                                                        title="Rotate clockwise"
+                                                        onClick={() =>
+                                                            setOrganizerPages((current) =>
+                                                                current.map((item) =>
+                                                                    item.sourcePage === page.sourcePage
+                                                                        ? {
+                                                                              ...item,
+                                                                              rotation: (item.rotation + 90) % 360,
+                                                                          }
+                                                                        : item
+                                                                )
+                                                            )
+                                                        }
+                                                        className="rounded-md border border-slate-200 p-1.5 text-ink dark:border-slate-700 dark:text-white"
+                                                    >
+                                                        <RotateCw size={15} />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        aria-label={`Remove page ${page.sourcePage}`}
+                                                        title="Remove page"
+                                                        disabled={organizerPages.length === 1}
+                                                        onClick={() =>
+                                                            setOrganizerPages((current) =>
+                                                                current.filter(
+                                                                    (item) => item.sourcePage !== page.sourcePage
+                                                                )
+                                                            )
+                                                        }
+                                                        className="rounded-md border border-slate-200 p-1.5 text-rose-600 disabled:opacity-40 dark:border-slate-700"
+                                                    >
+                                                        <Trash2 size={15} />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : (
+                                !error && (
+                                    <p className="text-sm text-muted dark:text-slate-400">
+                                        No pages are available to organize.
+                                    </p>
+                                )
+                            )}
+                        </section>
+                    )}
                 </div>
             )}
 
             {files.length > 0 && (
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                    {tool.slug === "pdf-to-powerpoint" && (
+                        <label className="text-sm font-semibold text-ink dark:text-slate-200">
+                            Conversion mode
+                            <select
+                                value={conversionMode}
+                                onChange={(event) => setConversionMode(event.target.value)}
+                                className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-brand dark:border-slate-700 dark:bg-slate-950"
+                            >
+                                <option value="exact">Exact Page Mode</option>
+                                <option value="editable">Editable Mode</option>
+                            </select>
+                            <span className="mt-2 block text-xs font-normal text-muted dark:text-slate-400">
+                                {conversionMode === "exact"
+                                    ? "Preserves each page visually. Pages of different sizes share one canvas, so blank margins may appear."
+                                    : "Converts supported text and images into editable elements. Unsupported graphics may remain in a raster reference layer; review any warnings."}
+                            </span>
+                        </label>
+                    )}
+                    {tool.slug === "redact" && (
+                        <>
+                            <label className="text-sm font-semibold text-ink dark:text-slate-200">
+                                Redaction method
+                                <select
+                                    value={redactionMode}
+                                    onChange={(event) => setRedactionMode(event.target.value)}
+                                    className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-brand dark:border-slate-700 dark:bg-slate-950"
+                                >
+                                    <option value="text">Find and redact text</option>
+                                    <option value="area">Redact page areas</option>
+                                </select>
+                            </label>
+                            {redactionMode === "text" ? (
+                                <label className="text-sm font-semibold text-ink dark:text-slate-200">
+                                    Text to remove
+                                    <textarea
+                                        value={redactionTerms}
+                                        onChange={(event) => setRedactionTerms(event.target.value)}
+                                        maxLength={10000}
+                                        rows={4}
+                                        placeholder={"One phrase per line"}
+                                        className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-brand dark:border-slate-700 dark:bg-slate-950"
+                                    />
+                                </label>
+                            ) : (
+                                <label className="text-sm font-semibold text-ink dark:text-slate-200">
+                                    Areas to redact
+                                    <textarea
+                                        value={redactionAreas}
+                                        onChange={(event) => setRedactionAreas(event.target.value)}
+                                        maxLength={12000}
+                                        rows={4}
+                                        placeholder="1,72,180,220,48"
+                                        className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-brand dark:border-slate-700 dark:bg-slate-950"
+                                    />
+                                    <span className="mt-2 block text-xs font-normal text-muted dark:text-slate-400">
+                                        One area per line. Coordinates are PDF points from the displayed page’s top-left; each redaction is expanded slightly for safety.
+                                    </span>
+                                </label>
+                            )}
+                            <p className="rounded-xl bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200 sm:col-span-2">
+                                Redaction rebuilds every page as a raster image, removes searchable text, metadata and embedded files, and verifies the returned PDF. Text-only redaction requires selectable PDF text; use area redaction for scanned pages.
+                            </p>
+                        </>
+                    )}
                     {needsPages && (
                         <label className="text-sm font-semibold text-ink dark:text-slate-200">
                             Pages{" "}
@@ -447,6 +883,42 @@ try {
                 </div>
             )}
 
+            {processingState && !result && (
+                <div
+                    className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-950"
+                    role="status"
+                    aria-live="polite"
+                >
+                    <div className="flex min-w-0 items-center gap-3">
+                        {busy && (
+                            <LoaderCircle
+                                size={17}
+                                className="shrink-0 animate-spin text-brand"
+                                aria-hidden="true"
+                            />
+                        )}
+                        <div>
+                            <p className="text-sm font-bold text-ink dark:text-white">
+                                {processingState}
+                            </p>
+                            <p className="text-xs text-muted dark:text-slate-400">
+                                {progressMessage}
+                            </p>
+                        </div>
+                    </div>
+                    {busy && (
+                        <button
+                            type="button"
+                            onClick={cancelProcessing}
+                            disabled={processingState === "Cancelling"}
+                            className="rounded-full border border-slate-300 px-4 py-2 text-xs font-bold text-ink disabled:opacity-50 dark:border-slate-600 dark:text-white"
+                        >
+                            {processingState === "Cancelling" ? "Cancelling…" : "Cancel"}
+                        </button>
+                    )}
+                </div>
+            )}
+
             {error && (
                 <p
                     role="alert"
@@ -464,7 +936,12 @@ try {
 
                 <button
                     type="button"
-                    disabled={!files.length || busy}
+                    disabled={
+                        !files.length ||
+                        busy ||
+                        (tool.slug === "organize" &&
+                            (organizerLoading || organizerPages.length === 0))
+                    }
                     onClick={process}
                     className="flex w-full items-center justify-center gap-2 rounded-full bg-brand px-7 py-3 text-sm font-bold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 >
@@ -474,7 +951,9 @@ try {
                             {"Processing\u2026"}
                         </>
                     ) : (
-                        "Process file"
+                        processingState === "Failed" || processingState === "Cancelled"
+                            ? "Retry"
+                            : "Process file"
                     )}
                 </button>
             </div>

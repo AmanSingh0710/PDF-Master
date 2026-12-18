@@ -1,23 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, LoaderCircle, ShieldCheck, Upload } from "lucide-react";
 import { API_URL } from "@/lib/api";
+import { readProcessingStream } from "@/lib/processingStream.mjs";
 
 export function HomeUploader() {
     const [file, setFile] = useState(null);
     const [tool, setTool] = useState("repair");
     const [busy, setBusy] = useState(false);
+    const [processingState, setProcessingState] = useState("");
+    const [progressMessage, setProgressMessage] = useState("");
     const [error, setError] = useState("");
+    const processingLockRef = useRef(false);
+    const abortControllerRef = useRef(null);
+
+    useEffect(() => {
+        return () => abortControllerRef.current?.abort();
+    }, []);
 
     async function submit() {
-        if (!file) {
-            return;
-        }
+        if (!file || processingLockRef.current) return;
 
+        processingLockRef.current = true;
         setBusy(true);
         setError("");
+        setProcessingState("Uploading");
+        setProgressMessage("Uploading your PDF.");
+        const controller = new AbortController();
+        abortControllerRef.current = controller;
 
         const form = new FormData();
         form.append("files", file);
@@ -31,9 +43,10 @@ export function HomeUploader() {
         }
 
         try {
-            const response = await fetch(`${API_URL}/api/tools/${tool}`, {
+            const response = await fetch(`${API_URL}/api/tools/${tool}/stream`, {
                 method: "POST",
                 body: form,
+                signal: controller.signal,
             });
 
             if (!response.ok) {
@@ -41,37 +54,65 @@ export function HomeUploader() {
                 throw new Error(detail?.error ?? "Couldn't process this PDF.");
             }
 
-            const blob = await response.blob();
+            const stream = await readProcessingStream(response, (state, message) => {
+                setProcessingState(state);
+                setProgressMessage(message);
+            });
+            const blob = new Blob(stream.outputChunks, {
+                type: stream.metadata.contentType,
+            });
+            if (!blob.size) throw new Error("The generated file is empty.");
             const url = URL.createObjectURL(blob);
             const anchor = document.createElement("a");
-            const disposition = response.headers.get("content-disposition") ?? "";
-            const name =
-                /filename="?([^";]+)"?/i.exec(disposition)?.[1] ??
-                `${file.name.replace(/\.pdf$/i, "")}-${tool}.pdf`;
-
             anchor.href = url;
-            anchor.download = name;
+            anchor.download = stream.metadata.filename;
             anchor.click();
             window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+            setProcessingState("Completed");
+            setProgressMessage("Your file is ready; the download has started.");
             setFile(null);
         } catch (caught) {
-            setError(
-                caught instanceof Error
-                    ? caught.message
-                    : "The request failed. Please try again."
-            );
+            if (controller.signal.aborted) {
+                setProcessingState("Cancelled");
+                setProgressMessage("Processing was cancelled.");
+            } else {
+                controller.abort();
+                setProcessingState("Failed");
+                setProgressMessage("Processing failed.");
+                setError(
+                    caught instanceof Error
+                        ? caught.message
+                        : "The request failed. Please try again."
+                );
+            }
         } finally {
+            if (abortControllerRef.current === controller) {
+                abortControllerRef.current = null;
+            }
+            processingLockRef.current = false;
             setBusy(false);
         }
     }
 
+    function cancelProcessing() {
+        if (!abortControllerRef.current) return;
+        setProcessingState("Cancelling");
+        setProgressMessage("Stopping processing and cleaning up temporary work.");
+        abortControllerRef.current.abort();
+    }
+
     function handleDrop(event) {
         event.preventDefault();
+        if (busy) return;
+        setProcessingState("");
+        setProgressMessage("");
         const dropped = event.dataTransfer.files[0];
 
         if (dropped?.name.toLowerCase().endsWith(".pdf")) {
             setFile(dropped);
             setError("");
+            setProcessingState("");
+            setProgressMessage("");
         } else {
             setError("Choose a PDF file.");
         }
@@ -88,7 +129,13 @@ export function HomeUploader() {
                     type="file"
                     accept=".pdf,application/pdf"
                     className="sr-only"
-                    onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+                    disabled={busy}
+                    onChange={(event) => {
+                        setFile(event.target.files?.[0] ?? null);
+                        setError("");
+                        setProcessingState("");
+                        setProgressMessage("");
+                    }}
                 />
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-brand shadow-sm group-hover:scale-105">
                     <Upload size={21} />
@@ -106,7 +153,13 @@ export function HomeUploader() {
             <div className="flex flex-col gap-3 p-3 sm:flex-row">
                 <select
                     value={tool}
-                    onChange={(event) => setTool(event.target.value)}
+                    disabled={busy}
+                    onChange={(event) => {
+                        setTool(event.target.value);
+                        setError("");
+                        setProcessingState("");
+                        setProgressMessage("");
+                    }}
                     className="min-w-0 flex-1 rounded-full border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-ink outline-none focus:border-brand"
                 >
                     <option value="repair">Refresh PDF structure</option>
@@ -128,12 +181,31 @@ export function HomeUploader() {
                         </>
                     ) : (
                         <>
-                            Get started
+                            {processingState === "Failed" || processingState === "Cancelled"
+                                ? "Retry"
+                                : "Get started"}
                             <ArrowRight size={16} />
                         </>
                     )}
                 </button>
+                {busy && (
+                    <button
+                        type="button"
+                        onClick={cancelProcessing}
+                        disabled={processingState === "Cancelling"}
+                        className="rounded-full border border-slate-200 px-5 py-3 text-sm font-bold text-ink disabled:opacity-50"
+                    >
+                        {processingState === "Cancelling" ? "Cancelling…" : "Cancel"}
+                    </button>
+                )}
             </div>
+
+            {processingState && (
+                <p className="px-4 pb-3 text-sm text-muted" role="status" aria-live="polite">
+                    <span className="font-bold text-ink">{processingState}: </span>
+                    {progressMessage}
+                </p>
+            )}
 
             {error && (
                 <p role="alert" className="px-4 pb-3 text-sm text-rose-600">

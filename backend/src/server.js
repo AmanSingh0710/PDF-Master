@@ -114,6 +114,8 @@ if (cluster.isPrimary) {
 
             server.keepAliveTimeout = 65000;
             server.headersTimeout = 66000;
+            server.requestTimeout =
+                Number(process.env.TOOL_PROCESSING_TIMEOUT_MS ?? 120_000) + 30_000;
         })
         .catch((error) => {
             console.error(`[Worker PID ${process.pid}] Startup failed:`, error);

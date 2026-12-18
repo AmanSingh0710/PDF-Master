@@ -1,4 +1,4 @@
-import { Combine, Scissors, Minimize2, FileText, FileSpreadsheet, Presentation, Image, RotateCw, LayoutGrid, Trash2, Copy, Stamp, ListOrdered, LockKeyhole, UnlockKeyhole, ScanText, FileSearch, Pencil, PenLine, Wrench, FileImage, } from "lucide-react";
+import { Combine, Scissors, Minimize2, FileText, FileSpreadsheet, Presentation, Image, RotateCw, LayoutGrid, Trash2, Copy, Stamp, ListOrdered, LockKeyhole, UnlockKeyhole, ScanText, FileSearch, Pencil, PenLine, Wrench, FileImage, ShieldCheck } from "lucide-react";
 export const tools = [
     { slug: "merge", name: "Merge PDF", description: "Combine PDFs in the order you choose.", icon: Combine, category: "Organize", enabled: true, accepts: "pdf" },
     { slug: "split", name: "Split PDF", description: "Save selected pages as separate files.", icon: Scissors, category: "Organize", enabled: true, accepts: "pdf" },
@@ -19,6 +19,7 @@ export const tools = [
     { slug: "page-numbers", name: "Add page numbers", description: "Number pages in your PDF.", icon: ListOrdered, category: "Edit", enabled: true, accepts: "pdf" },
     { slug: "protect", name: "Protect PDF", description: "Encrypt a PDF with a password.", icon: LockKeyhole, category: "Security", enabled: true, accepts: "pdf" },
     { slug: "unlock", name: "Unlock PDF", description: "Unlock a document you are authorized to access.", icon: UnlockKeyhole, category: "Security", enabled: true, accepts: "pdf" },
+    { slug: "redact", name: "Redact PDF", description: "Permanently remove sensitive content from a PDF.", icon: ShieldCheck, category: "Security", enabled: true, accepts: "pdf" },
     { slug: "ocr", name: "PDF OCR", description: "Make scanned pages searchable with OCR.", icon: ScanText, category: "Convert", enabled: true, accepts: "pdf" },
     { slug: "pdf-to-text", name: "PDF to Text", description: "Extract text from a PDF document.", icon: FileSearch, category: "Convert", enabled: true, accepts: "pdf" },
     { slug: "edit", name: "Edit PDF", description: "Add text and annotations to your document.", icon: Pencil, category: "Edit", enabled: true, accepts: "pdf" },

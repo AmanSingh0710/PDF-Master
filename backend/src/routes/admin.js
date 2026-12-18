@@ -122,7 +122,7 @@ adminRouter.patch("/users/:id", async (req, res, next) => {
         const updated = await User.findByIdAndUpdate(
             id,
             { $set: updates },
-            { new: true, runValidators: true }
+            { returnDocument: "after", runValidators: true }
         ).select("name email role plan createdAt");
 
         if (!updated) {

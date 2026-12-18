@@ -26,4 +26,4 @@ RUN mkdir -p /tmp/pdfmaster-work \
     && chown -R node:node /app /tmp/pdfmaster-work
 USER node
 EXPOSE 10000
-CMD ["npm", "start"]
+CMD ["node", "src/server.js"]
