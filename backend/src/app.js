@@ -39,6 +39,7 @@ export function createApp() {
     const authLimiter = rateLimit({
         windowMs: 15 * 60 * 1000,
         limit: 60,
+        store: buildLimiterStore("auth"),
         standardHeaders: "draft-7",
         legacyHeaders: false,
     });
@@ -46,6 +47,7 @@ export function createApp() {
     const toolsLimiter = rateLimit({
         windowMs: 15 * 60 * 1000,
         limit: 120,
+        store: buildLimiterStore("tools"),
         standardHeaders: "draft-7",
         legacyHeaders: false,
     });
@@ -53,6 +55,7 @@ export function createApp() {
     const adminLimiter = rateLimit({
         windowMs: 15 * 60 * 1000,
         limit: 240,
+        store: buildLimiterStore("admin"),
         standardHeaders: "draft-7",
         legacyHeaders: false,
     });

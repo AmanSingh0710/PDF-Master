@@ -11,6 +11,7 @@
     "build": "node --check src/server.js",
     "start": "node src/server.js",
     "check": "node --check src/server.js",
+    "test:proxy-rate-limit": "node scripts/proxy-rate-limit-test.mjs",
     "test:smoke": "node scripts/smoke-test.mjs",
     "test:mongoose": "node scripts/mongoose-smoke-test.mjs",
     "test:pptx-compatibility": "node scripts/pptx-compatibility-test.mjs"

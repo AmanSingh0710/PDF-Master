@@ -16,27 +16,25 @@ if (process.env.NODE_ENV === "production" && (!process.env.JWT_SECRET || process
     throw new Error("Set JWT_SECRET to a random value of at least 32 characters.");
 }
 
-async function connectDatabase() {
-    if (!process.env.MONGODB_URI) {
+async function connectServices() {
+    if (process.env.MONGODB_URI) {
+        const readPreference = process.env.MONGO_READ_PREFERENCE || "primaryPreferred";
+        const maxPoolSize = Number.parseInt(process.env.MONGO_MAX_POOL_SIZE ?? "50", 10) || 50;
+        const minPoolSize = Number.parseInt(process.env.MONGO_MIN_POOL_SIZE ?? "10", 10) || 10;
+
+        await mongoose.connect(process.env.MONGODB_URI, {
+            maxPoolSize,
+            minPoolSize,
+            readPreference,
+            serverSelectionTimeoutMS: 5000,
+            socketTimeoutMS: 45000,
+        });
+        console.log(`[PID ${process.pid}] Connected to MongoDB (readPreference=${readPreference}).`);
+    } else {
         console.warn(`[PID ${process.pid}] MONGODB_URI is not set; account routes are unavailable.`);
-        return;
     }
 
-    const readPreference = process.env.MONGO_READ_PREFERENCE || "primaryPreferred";
-    const maxPoolSize = Number.parseInt(process.env.MONGO_MAX_POOL_SIZE ?? "50", 10) || 50;
-    const minPoolSize = Number.parseInt(process.env.MONGO_MIN_POOL_SIZE ?? "10", 10) || 10;
-
-    
-    await mongoose.connect(process.env.MONGODB_URI, {
-        maxPoolSize,
-        minPoolSize,
-        readPreference,
-        serverSelectionTimeoutMS: 5000,
-        socketTimeoutMS: 45000,
-    });
     await connectRedis();
-
-    console.log(`[PID ${process.pid}] Connected to MongoDB (readPreference=${readPreference}).`);
 }
 
 if (cluster.isPrimary) {
@@ -103,11 +101,11 @@ if (cluster.isPrimary) {
     process.on("SIGTERM", () => shutdownMaster("SIGTERM"));
     process.on("SIGINT", () => shutdownMaster("SIGINT"));
 } else {
-    const app = createApp();
     let server;
 
-    connectDatabase()
+    connectServices()
         .then(() => {
+            const app = createApp();
             server = app.listen(port, () => {
                 console.log(`[Worker PID ${process.pid}] Listening on http://localhost:${port}`);
             });

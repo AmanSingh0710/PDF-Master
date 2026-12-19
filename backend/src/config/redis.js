@@ -24,7 +24,10 @@ export async function connectRedis() {
         url: process.env.REDIS_URL,
         socket: {
             connectTimeout: 5000,
-            reconnectStrategy: (retries) => Math.min(retries * 100, 3000),
+            reconnectStrategy: (retries) =>
+                retries >= 5
+                    ? new Error("Redis connection retries exhausted.")
+                    : Math.min((retries + 1) * 100, 1000),
         },
     });
 
@@ -41,6 +44,7 @@ export async function connectRedis() {
         })
         .catch((err) => {
             console.warn(`[PID ${process.pid}] Redis unavailable, falling back to memory:`, err.message);
+            client.destroy();
             return null;
         })
         .finally(() => {
