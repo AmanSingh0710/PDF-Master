@@ -18,6 +18,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     fonts-dejavu-core \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
+RUN command -v soffice && soffice --version
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev
