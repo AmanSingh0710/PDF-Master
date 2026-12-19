@@ -34,7 +34,7 @@ const upload = multer({
     },
 });
 
-const SUPPORTED_TOOLS = new Set([
+export const SUPPORTED_TOOLS = new Set([
     "merge",
     "split",
     "rotate",

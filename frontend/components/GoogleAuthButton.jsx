@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { GoogleLogin } from "@react-oauth/google";
-
-const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
+import { API_URL } from "@/lib/api";
 
 export function GoogleAuthButton({ onSuccess, onError }) {
     const [submitting, setSubmitting] = useState(false);
@@ -15,7 +14,7 @@ export function GoogleAuthButton({ onSuccess, onError }) {
 
         setSubmitting(true);
         try {
-            const res = await fetch(`${API_BASE}/api/auth/google`, {
+            const res = await fetch(`${API_URL}/api/auth/google`, {
                 method: "POST",
                 credentials: "include",
                 headers: { "Content-Type": "application/json" },

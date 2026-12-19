@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import JSZip from "jszip";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import sharp from "sharp";
@@ -7,6 +8,7 @@ import * as canvas from "@napi-rs/canvas";
 import * as XLSX from "xlsx";
 import { Document, Packer, Paragraph, TextRun } from "docx";
 import PptxGenJS from "pptxgenjs";
+import { SUPPORTED_TOOLS } from "../src/routes/tools.js";
 
 const api = process.env.API_URL ?? "http://127.0.0.1:4000";
 if (!globalThis.DOMMatrix) globalThis.DOMMatrix = canvas.DOMMatrix;
@@ -15,6 +17,64 @@ if (!globalThis.Path2D) globalThis.Path2D = canvas.Path2D;
 
 function pdfDocument(bytes, filename = "fixture.pdf") {
   return { bytes, filename, type: "application/pdf" };
+}
+
+async function assertToolRouteContracts() {
+  const toolConfig = await readFile(
+    new URL("../../frontend/lib/tools.js", import.meta.url),
+    "utf8"
+  );
+  const configuredTools = [
+    ...toolConfig.matchAll(/slug:\s*"([^"]+)"[^\n]*enabled:\s*(true|false)/g),
+  ];
+  assert.ok(configuredTools.length > 0, "frontend tool registry entries");
+  const enabledSlugs = configuredTools
+    .filter((match) => match[2] === "true")
+    .map((match) => match[1])
+    .sort();
+  assert.deepEqual(
+    enabledSlugs.filter((slug) => !SUPPORTED_TOOLS.has(slug)),
+    [],
+    "every frontend-enabled tool has a matching backend processing route"
+  );
+
+  for (const suffix of ["", "/stream"]) {
+    const response = await fetch(`${api}/api/tools/merge${suffix}`, {
+      method: "POST",
+    });
+    assert.equal(response.status, 400, `merge${suffix} missing-file status`);
+    const payload = await response.json();
+    assert.match(payload.error, /file/i, `merge${suffix} missing-file error`);
+  }
+
+  const unknownBody = new FormData();
+  unknownBody.append(
+    "files",
+    new Blob([await makePdf(1)], { type: "application/pdf" }),
+    "unknown-tool.pdf"
+  );
+  const unknownResponse = await fetch(`${api}/api/tools/not-a-tool`, {
+    method: "POST",
+    body: unknownBody,
+  });
+  assert.equal(unknownResponse.status, 404, "unknown legacy tool status");
+  assert.ok((await unknownResponse.json()).error, "unknown legacy tool error");
+
+  const unknownStreamBody = new FormData();
+  unknownStreamBody.append(
+    "files",
+    new Blob([await makePdf(1)], { type: "application/pdf" }),
+    "unknown-tool.pdf"
+  );
+  const unknownStream = await fetch(`${api}/api/tools/not-a-tool/stream`, {
+    method: "POST",
+    body: unknownStreamBody,
+  });
+  assert.equal(unknownStream.status, 404, "unknown streamed tool status");
+  assert.ok(
+    (await unknownStream.json()).error,
+    "unknown streamed tool JSON error before stream starts"
+  );
 }
 
 async function makePdf(pageCount = 2) {
@@ -55,6 +115,11 @@ async function runTool(name, documents, fields = {}) {
     throw new Error(`${name} returned ${response.status}: ${bytes.toString("utf8")}`);
   }
   assert.ok(bytes.length > 0, `${name} returned an empty file`);
+  assert.match(
+    response.headers.get("content-disposition") ?? "",
+    /attachment;\s*filename=/i,
+    `${name} legacy download filename`
+  );
   return {
     type: response.headers.get("content-type") ?? "",
     filename: response.headers.get("content-disposition") ?? "",
@@ -84,6 +149,11 @@ async function runStreamTool(name, documents, fields = {}) {
       `${name} stream returned ${response.status}: ${await response.text()}`
     );
   }
+  assert.match(
+    response.headers.get("content-type") ?? "",
+    /application\/vnd\.paperpilot\.progress-stream/i,
+    `${name} stream protocol content type`
+  );
   const bytes = Buffer.from(await response.arrayBuffer());
   const events = [];
   let offset = 0;
@@ -431,6 +501,8 @@ async function assertInvalidPdf(name, fields = {}) {
 
 const twoPages = await makePdf(2);
 const threePages = await makePdf(3);
+
+await assertToolRouteContracts();
 
 // Existing PDF organization and edit operations.
 await assertPdf("merge", [pdfDocument(twoPages), pdfDocument(threePages)], 5);

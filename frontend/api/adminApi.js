@@ -1,7 +1,7 @@
-const API_BASE = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
+import { API_URL } from "../lib/api";
 
 async function request(path, options = {}) {
-    const response = await fetch(`${API_BASE}${path}`, {
+    const response = await fetch(`${API_URL}${path}`, {
         ...options,
         credentials: "include",
         headers: {
