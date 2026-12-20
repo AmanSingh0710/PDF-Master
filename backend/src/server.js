@@ -3,6 +3,7 @@ import cluster from "node:cluster";
 import os from "node:os";
 import mongoose from "mongoose";
 import { createApp } from "./app.js";
+import { verifyOfficeConverter } from "./services/advancedTools.js";
 import { connectRedis, closeRedis } from "./config/redis.js";
 
 const port = Number(process.env.PORT ?? 4000);
@@ -74,7 +75,7 @@ if (cluster.isPrimary) {
         restartTimers.set(worker.id, timer);
     });
 
-    
+
 
     function shutdownMaster(signal) {
         if (shuttingDown) return;
@@ -101,15 +102,14 @@ if (cluster.isPrimary) {
     process.on("SIGTERM", () => shutdownMaster("SIGTERM"));
     process.on("SIGINT", () => shutdownMaster("SIGINT"));
 } else {
+    const app = createApp();
     let server;
 
-    connectServices()
+    connectDatabase()
         .then(() => {
-            const app = createApp();
             server = app.listen(port, "0.0.0.0", () => {
                 console.log(`[Worker PID ${process.pid}] Listening on 0.0.0.0:${port}`);
-        });
-
+            });
             server.keepAliveTimeout = 65000;
             server.headersTimeout = 66000;
             server.requestTimeout =

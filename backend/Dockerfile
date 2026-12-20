@@ -24,16 +24,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-# Verify LibreOffice installation
-RUN test -x /usr/bin/soffice \
-    && /usr/bin/soffice --version \
-    && command -v qpdf \
-    && command -v gs \
-    && command -v tesseract
 
-# Verify LibreOffice installation
-RUN command -v soffice \
-    && soffice --version \
+
+RUN test -x "$SOFFICE_PATH" \
+    && "$SOFFICE_PATH" --version \
+
     && command -v qpdf \
     && command -v gs \
     && command -v tesseract

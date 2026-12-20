@@ -11,6 +11,7 @@ import * as XLSX from "xlsx";
 import sharp from "sharp";
 
 const execFileAsync = promisify(execFile);
+const sofficePath = process.env.SOFFICE_PATH || "soffice";
 
 export const PDF_TOOLS = new Set([
     "compress", "pdf-to-word", "word-to-pdf", "pdf-to-excel",
@@ -89,6 +90,32 @@ async function runCommand(command, args, options = {}) {
         }
         const detail = String(error.stderr || error.message || "").slice(0, 500);
         throw new ToolError(detail || `${command} operation failed.`);
+    }
+}
+
+export async function verifyOfficeConverter() {
+    try {
+        const { stdout, stderr } = await execFileAsync(sofficePath, ["--version"], {
+            timeout: 10000,
+            maxBuffer: 1024 * 1024,
+        });
+        const version = String(stdout || stderr).trim();
+        if (!version) {
+            throw new Error("LibreOffice did not report a version.");
+        }
+        console.info(`[PID ${process.pid}] LibreOffice ready: ${version} (${sofficePath}).`);
+        return version;
+    } catch (error) {
+        const detail =
+            error.code === "ENOENT"
+                ? `Executable not found at ${sofficePath}.`
+                : String(error.stderr || error.message || "Unknown verification error.").trim();
+        const message = `LibreOffice startup verification failed: ${detail}`;
+        if (process.env.NODE_ENV === "production") {
+            throw new Error(message, { cause: error });
+        }
+        console.warn(`[PID ${process.pid}] ${message}`);
+        return null;
     }
 }
 
@@ -274,15 +301,15 @@ async function officeToPdf(file, { signal, onProgress } = {}) {
         await fs.writeFile(input, file.buffer, { mode: 0o600 });
 const sofficePath = process.env.SOFFICE_PATH || "soffice";
   console.log(`[Office] Using LibreOffice binary: ${sofficePath}`);      
-await runCommand(sofficePath, [
-    `-env:UserInstallation=file://${path.join(dir, "lo-profile")}`,
-    "--headless",
-    "--convert-to",
-    "pdf",
-    "--outdir",
-    dir,
-    input,
-], { signal });
+        await runCommand(sofficePath, [
+            `-env:UserInstallation=file://${path.join(dir, "lo-profile")}`,
+            "--headless",
+            "--convert-to",
+            "pdf",
+            "--outdir",
+            dir,
+            input,
+        ], { signal });
         throwIfAborted(signal);
         const output = path.join(dir, "input.pdf");
         const data = await fs.readFile(output).catch(() => null);
