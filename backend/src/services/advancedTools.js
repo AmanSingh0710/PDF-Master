@@ -273,6 +273,7 @@ async function officeToPdf(file, { signal, onProgress } = {}) {
         const input = path.join(dir, `input${ext}`);
         await fs.writeFile(input, file.buffer, { mode: 0o600 });
 const sofficePath = process.env.SOFFICE_PATH || "soffice";
+  console.log(`[Office] Using LibreOffice binary: ${sofficePath}`);      
 await runCommand(sofficePath, [
     `-env:UserInstallation=file://${path.join(dir, "lo-profile")}`,
     "--headless",
