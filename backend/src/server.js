@@ -106,9 +106,9 @@ if (cluster.isPrimary) {
     connectServices()
         .then(() => {
             const app = createApp();
-            server = app.listen(port, () => {
-                console.log(`[Worker PID ${process.pid}] Listening on http://localhost:${port}`);
-            });
+            server = app.listen(port, "0.0.0.0", () => {
+                console.log(`[Worker PID ${process.pid}] Listening on 0.0.0.0:${port}`);
+        });
 
             server.keepAliveTimeout = 65000;
             server.headersTimeout = 66000;
