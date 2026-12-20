@@ -272,15 +272,16 @@ async function officeToPdf(file, { signal, onProgress } = {}) {
     return withTempDir(async (dir) => {
         const input = path.join(dir, `input${ext}`);
         await fs.writeFile(input, file.buffer, { mode: 0o600 });
-        await runCommand("soffice", [
-            `-env:UserInstallation=file://${path.join(dir, "lo-profile")}`,
-            "--headless",
-            "--convert-to",
-            "pdf",
-            "--outdir",
-            dir,
-            input,
-        ], { signal });
+const sofficePath = process.env.SOFFICE_PATH || "soffice";
+await runCommand(sofficePath, [
+    `-env:UserInstallation=file://${path.join(dir, "lo-profile")}`,
+    "--headless",
+    "--convert-to",
+    "pdf",
+    "--outdir",
+    dir,
+    input,
+], { signal });
         throwIfAborted(signal);
         const output = path.join(dir, "input.pdf");
         const data = await fs.readFile(output).catch(() => null);
