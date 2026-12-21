@@ -1369,6 +1369,11 @@ export async function processAdvancedTool(tool, files, body = {}, options = {}) 
         "powerpoint-to-pdf": [".ppt", ".pptx", ".odp"],
     };
     if (officeTools[tool]) {
+        if (files.length !== 1) {
+        throw new ToolError(
+            "This operation accepts exactly one Office document."
+        );
+    }
         const ext = path.extname(first.originalname).toLowerCase();
         if (!officeTools[tool].includes(ext)) {
             throw new ToolError(
