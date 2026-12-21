@@ -29,7 +29,7 @@ PDF-MASTER/
 
 ## Requirements
 
-- Node.js 20.9 or newer (Node 22 recommended)
+- Node.js 22 or newer
 - MongoDB 7+ (local or Atlas) for registration and login
 - npm
 
@@ -62,6 +62,7 @@ Open `http://localhost:3000`. The API listens on `http://localhost:4000`.
 
 To run the backend operation smoke tests, keep the API running and execute `npm.cmd run test:smoke` from `backend`.
 To run the account/database integration tests, start the API with an isolated MongoDB test database, then execute `npm.cmd run test:mongoose` from `backend` with `MONGODB_URI` and `API_URL` set. The suite creates unique test accounts and removes those accounts after the run.
+The Docker image includes LibreOffice Writer, Calc, Impress, Ghostscript, QPDF, Poppler, Tesseract, Fontconfig, and required fonts. Its image build verifies utility versions and real DOCX/XLSX/PPTX-to-PDF conversions. Run the Dockerized API and its complete operation smoke suite with `cd backend && npm run test:docker-smoke`; this requires Docker and uses only generated local test documents.
 
 ## API
 

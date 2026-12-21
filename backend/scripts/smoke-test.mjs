@@ -582,6 +582,41 @@ await assertPdf("word-to-pdf", [{
   filename: "fixture.docx",
   type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 }], 1);
+const concurrentWordConversions = await Promise.all(
+  Array.from({ length: 2 }, async (_, index) => {
+    const body = new FormData();
+    body.append(
+      "files",
+      new Blob([wordBuffer], {
+        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      }),
+      `concurrent-fixture-${index + 1}.docx`
+    );
+    return fetch(`${api}/api/tools/word-to-pdf`, { method: "POST", body });
+  })
+);
+for (const [index, response] of concurrentWordConversions.entries()) {
+  assert.equal(response.status, 200, `concurrent Office conversion ${index + 1} status`);
+  const converted = Buffer.from(await response.arrayBuffer());
+  assert.ok(converted.subarray(0, 5).equals(Buffer.from("%PDF-")));
+  assert.equal((await PDFDocument.load(converted)).getPageCount(), 1);
+}
+const multipleOfficeBody = new FormData();
+for (let index = 0; index < 2; index += 1) {
+  multipleOfficeBody.append(
+    "files",
+    new Blob([wordBuffer], {
+      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    }),
+    `fixture-${index + 1}.docx`
+  );
+}
+const multipleOfficeResponse = await fetch(`${api}/api/tools/word-to-pdf`, {
+  method: "POST",
+  body: multipleOfficeBody,
+});
+assert.equal(multipleOfficeResponse.status, 400, "multiple Office documents are rejected");
+assert.match((await multipleOfficeResponse.json()).error, /exactly one/i);
 
 const workbook = XLSX.utils.book_new();
 const worksheet = XLSX.utils.aoa_to_sheet([

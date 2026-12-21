@@ -200,6 +200,10 @@ export function ToolRunner({ tool }) {
 
     function acceptFiles(incoming) {
         const chosen = Array.from(incoming);
+        if (chosen.some((file) => file.size > 25 * 1024 * 1024)) {
+            setError("Each file must be 25 MB or smaller.");
+            return;
+        }
         if (
             tool.accepts === "pdf" &&
             chosen.some((file) => !file.name.toLowerCase().endsWith(".pdf"))
@@ -226,14 +230,22 @@ export function ToolRunner({ tool }) {
             setError("Please choose a supported Office document.");
             return;
         }
+        const selectedFiles =
+            tool.slug === "merge" || tool.slug === "jpg-to-pdf"
+                ? [...files, ...chosen]
+                : chosen.slice(0, 1);
+        if (selectedFiles.length > 10) {
+            setError("Choose no more than 10 files for one operation.");
+            return;
+        }
+        if (selectedFiles.reduce((total, file) => total + file.size, 0) > 250 * 1024 * 1024) {
+            setError("The combined file size must be 250 MB or smaller.");
+            return;
+        }
         setError("");
         setProcessingState("");
         setProgressMessage("");
-        setFiles(
-            tool.slug === "merge" || tool.slug === "jpg-to-pdf"
-                ? [...files, ...chosen]
-                : chosen.slice(0, 1)
-        );
+        setFiles(selectedFiles);
     }
 
     function moveOrganizerPage(fromIndex, toIndex) {

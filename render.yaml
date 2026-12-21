@@ -23,3 +23,9 @@ services:
         generateValue: true
       - key: MAX_UPLOAD_MB
         value: 25
+      - key: SOFFICE_PATH
+        value: /usr/bin/soffice
+      - key: LIBREOFFICE_TIMEOUT_MS
+        value: 120000
+      - key: TOOL_PROCESSING_TIMEOUT_MS
+        value: 120000

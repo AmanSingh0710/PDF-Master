@@ -105,7 +105,8 @@ if (cluster.isPrimary) {
     const app = createApp();
     let server;
 
-    connectDatabase()
+    connectServices()
+        .then(() => verifyOfficeConverter())
         .then(() => {
             server = app.listen(port, "0.0.0.0", () => {
                 console.log(`[Worker PID ${process.pid}] Listening on 0.0.0.0:${port}`);

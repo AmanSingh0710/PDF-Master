@@ -296,20 +296,41 @@ async function officeToPdf(file, { signal, onProgress } = {}) {
             throw new ToolError("Upload a valid XLSX workbook.");
         }
     }
+
     return withTempDir(async (dir) => {
         const input = path.join(dir, `input${ext}`);
+        const profile = path.join(dir, "lo-profile");
+        const sofficePath = process.env.SOFFICE_PATH || "soffice";
+
         await fs.writeFile(input, file.buffer, { mode: 0o600 });
-const sofficePath = process.env.SOFFICE_PATH || "soffice";
-  console.log(`[Office] Using LibreOffice binary: ${sofficePath}`);      
+        await fs.mkdir(profile, { recursive: true, mode: 0o700 });
+
+        console.log(`[Office] Using LibreOffice binary: ${sofficePath}`);
+
         await runCommand(sofficePath, [
-            `-env:UserInstallation=file://${path.join(dir, "lo-profile")}`,
+            `-env:UserInstallation=file://${profile}`,
             "--headless",
+            "--nologo",
+            "--nofirststartwizard",
+            "--nodefault",
+            "--nolockcheck",
+            "--norestore",
             "--convert-to",
             "pdf",
             "--outdir",
             dir,
             input,
-        ], { signal });
+        ], {
+            signal,
+            timeout: Number(process.env.LIBREOFFICE_TIMEOUT_MS ?? 120000),
+            env: {
+                ...process.env,
+                HOME: dir,
+                TMPDIR: dir,
+                USERPROFILE: dir,
+            },
+        });
+
         throwIfAborted(signal);
         const output = path.join(dir, "input.pdf");
         const data = await fs.readFile(output).catch(() => null);

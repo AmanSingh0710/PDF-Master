@@ -12,7 +12,15 @@ import { getRedisClient } from "./config/redis.js";
 
 export function createApp() {
     const app = express();
-    const origin = process.env.FRONTEND_ORIGIN ?? "http://localhost:3000";
+    const configuredOrigins = (process.env.FRONTEND_ORIGIN ?? "http://localhost:3000")
+        .split(",")
+        .map((origin) => origin.trim())
+        .filter(Boolean);
+    const corsOrigin = configuredOrigins.length === 1
+        ? configuredOrigins[0]
+        : (origin, callback) => {
+            callback(null, !origin || configuredOrigins.includes(origin));
+        };
 
     // Trust reverse proxy headers (Nginx, Cloudflare, ALB) so req.ip and secure cookies work accurately.
     if (process.env.TRUST_PROXY === "true" || process.env.NODE_ENV === "production") {
@@ -21,7 +29,7 @@ export function createApp() {
 
     app.disable("x-powered-by");
     app.use(helmet());
-    app.use(cors({ origin, credentials: true }));
+    app.use(cors({ origin: corsOrigin, credentials: true }));
     app.use(express.json({ limit: "16kb" }));
     app.use(cookieParser());
 

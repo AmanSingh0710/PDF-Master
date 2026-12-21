@@ -14,7 +14,9 @@
     "test:proxy-rate-limit": "node scripts/proxy-rate-limit-test.mjs",
     "test:smoke": "node scripts/smoke-test.mjs",
     "test:mongoose": "node scripts/mongoose-smoke-test.mjs",
-    "test:pptx-compatibility": "node scripts/pptx-compatibility-test.mjs"
+    "test:pptx-compatibility": "node scripts/pptx-compatibility-test.mjs",
+    "test:libreoffice": "node scripts/libreoffice-conversion-test.mjs",
+    "test:docker-smoke": "node scripts/docker-smoke-test.mjs"
   },
   "dependencies": {
     "@napi-rs/canvas": "^1.2.1",

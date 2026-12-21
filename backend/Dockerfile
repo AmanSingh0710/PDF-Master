@@ -7,6 +7,7 @@ ENV WORKERS=1
 ENV HOME=/tmp
 ENV TMPDIR=/tmp
 ENV SOFFICE_PATH=/usr/bin/soffice
+ENV XDG_CACHE_HOME=/tmp/fontconfig
 
 # PDF and Office conversion engines
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -21,6 +22,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     tesseract-ocr-hin \
     fonts-liberation \
     fonts-dejavu-core \
+    fontconfig \
+    fonts-noto-core \
+    poppler-utils \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
@@ -31,6 +35,7 @@ RUN test -x "$SOFFICE_PATH" \
 
     && command -v qpdf \
     && command -v gs \
+    && command -v pdftoppm \
     && command -v tesseract
 
 WORKDIR /app
@@ -41,10 +46,12 @@ RUN npm ci --omit=dev
 
 COPY . .
 
-RUN mkdir -p /tmp/pdfmaster-work \
-    && chown -R node:node /app /tmp/pdfmaster-work
+RUN mkdir -p /tmp/pdfmaster-work /tmp/fontconfig \
+    && chown -R node:node /app /tmp/pdfmaster-work /tmp/fontconfig
 
 USER node
+
+RUN node scripts/libreoffice-conversion-test.mjs
 
 EXPOSE 10000
 
