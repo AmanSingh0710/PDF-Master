@@ -6,6 +6,7 @@ ENV PORT=10000
 ENV WORKERS=1
 ENV HOME=/tmp
 ENV TMPDIR=/tmp
+ENV SOFFICE_PATH=/usr/bin/soffice
 
 # PDF and Office conversion engines
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -22,6 +23,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     fonts-dejavu-core \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
+
+# Verify LibreOffice installation
+RUN test -x /usr/bin/soffice \
+    && /usr/bin/soffice --version \
+    && command -v qpdf \
+    && command -v gs \
+    && command -v tesseract
 
 # Verify LibreOffice installation
 RUN command -v soffice \
