@@ -10,12 +10,12 @@ export const metadata = {
     ),
 
     title: {
-        default: "PaperPilot — PDF tools, made simple",
-        template: "%s | PaperPilot"
+        default: "AmanPilot — Your PDF Tools, Made Simple.",
+        template: "%s | AmanPilot"
     },
 
     description:
-        "Merge, split, rotate, watermark and convert your files with PaperPilot's simple online PDF tools.",
+        "Your PDF Tools, Made Simple. Merge, split, rotate, watermark and convert files with AmanPilot's simple online PDF tools.",
 
     alternates: {
         canonical: "/"
@@ -26,10 +26,23 @@ export const metadata = {
     },
 
     openGraph: {
-        title: "PaperPilot — PDF tools, made simple",
-        description: "A calmer way to get everyday PDF tasks done.",
-        siteName: "PaperPilot",
+        title: "AmanPilot — Your PDF Tools, Made Simple.",
+        description:
+            "Your PDF Tools, Made Simple. Fast, private online tools to merge, split, rotate, watermark and convert PDFs.",
+        siteName: "AmanPilot",
         type: "website",
+    },
+
+    twitter: {
+        card: "summary",
+        title: "AmanPilot — Your PDF Tools, Made Simple.",
+        description:
+            "Your PDF Tools, Made Simple. Fast, private online tools to merge, split, rotate, watermark and convert PDFs.",
+    },
+
+    icons: {
+        icon: "/icon.svg",
+        apple: "/icon.svg",
     },
 };
 

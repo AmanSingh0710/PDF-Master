@@ -54,7 +54,7 @@ export default function HomePage() {
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 md:grid-cols-[1.03fr_.97fr] md:py-24 lg:px-8">
           <div className="relative">
             <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-bold text-[var(--brand)] shadow-sm dark:border-indigo-900">
-              <Sparkles size={14} /> A little less paperwork
+              <Sparkles size={14} /> Your PDF Tools, Made Simple.
             </div>
             <h1 className="mt-6 max-w-xl text-5xl font-black leading-[1.06] tracking-[-.045em] text-[var(--text-ink)] sm:text-6xl">
               Your PDFs, <span className="text-[var(--brand)]">moving</span> right along.

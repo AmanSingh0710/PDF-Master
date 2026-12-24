@@ -2,9 +2,9 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
 export const metadata = {
-    title: "Privacy Policy & Copyright | PaperPilot",
+    title: "Privacy Policy & Copyright | AmanPilot",
     description:
-        "Read how PaperPilot handles your files, account data, cookies, and copyright notices.",
+        "Read how AmanPilot handles your files, account data, cookies, and copyright notices.",
     alternates: { canonical: "/privacy" },
 };
 
@@ -25,7 +25,7 @@ export default function PrivacyPage() {
                 <div className="mt-8 space-y-8 text-sm leading-7 text-[var(--text-muted)]">
                     <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-xs leading-6">
                         This policy explains how document workflows, account data, session cookies, and
-                        copyright rights work on PaperPilot. Please review and customize the contact details
+                        copyright rights work on AmanPilot. Please review and customize the contact details
                         below before public launch; this page is provided for informational purposes and is not
                         formal legal advice.
                     </div>
@@ -65,7 +65,7 @@ export default function PrivacyPage() {
                             3. Cookies &amp; Authentication
                         </h2>
                         <p>
-                            When you sign in, Amanpilot uses an{" "}
+                            When you sign in, AmanPilot uses an{" "}
                             <code className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 text-xs font-semibold text-[var(--text-ink)]">
                                 HttpOnly
                             </code>{" "}
@@ -95,16 +95,16 @@ export default function PrivacyPage() {
                         </h2>
                         <p>
                             <strong>Your Content:</strong> You retain full ownership and copyright over all
-                            documents, images, and files you upload and generate using PaperPilot.
+                            documents, images, and files you upload and generate using AmanPilot.
                         </p>
                         <p>
                             <strong>Platform Copyright:</strong> All original website design, branding, logos,
-                            text, icons, and software code comprising PaperPilot are protected by applicable
+                            text, icons, and software code comprising AmanPilot are protected by applicable
                             copyright and intellectual property laws. You may not copy, scrape, redistribute, or
                             commercially exploit platform code or branding without permission.
                         </p>
                         <p className="pt-1 font-semibold text-[var(--text-ink)]">
-                            © {new Date().getFullYear()} PaperPilot. All rights reserved.
+                            © {new Date().getFullYear()} AmanPilot. All rights reserved.
                         </p>
                     </section>
 
@@ -116,7 +116,7 @@ export default function PrivacyPage() {
                             For privacy questions, account data requests, or copyright notices, reach out to the
                             site operator at{" "}
                             <span className="font-medium text-[var(--text-ink)]">
-                                privacy@Amanpilot.example
+                                privacy@amanpilot.example
                             </span>{" "}
                             (replace with your official monitored support address before launch).
                         </p>
@@ -127,7 +127,7 @@ export default function PrivacyPage() {
                             href="/about"
                             className="btn-secondary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold"
                         >
-                            About Amanpilot
+                            About AmanPilot
                         </Link>
                         <Link
                             href="/tools"

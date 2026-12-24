@@ -107,7 +107,7 @@ export function AuthForm({ mode }) {
             _jsxs("p", {
                 className: "text-center text-sm text-muted dark:text-slate-400",
                 children: [
-                    mode === "login" ? "New to PaperPilot?" : "Already have an account?",
+                    mode === "login" ? "New to AmanPilot?" : "Already have an account?",
                     " ",
                     _jsx(Link, {
                         className: "font-bold text-brand",

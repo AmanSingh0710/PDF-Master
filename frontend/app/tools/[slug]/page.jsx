@@ -12,7 +12,7 @@ export async function generateMetadata({ params }) {
     const tool = getTool(slug);
     return tool ? {
         title: tool.name,
-        description: `${tool.description} PaperPilot processes files privately.`,
+        description: `${tool.description} AmanPilot processes files privately.`,
         alternates: { canonical: `/tools/${slug}` },
     } : {};
 }

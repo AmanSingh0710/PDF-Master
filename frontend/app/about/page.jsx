@@ -2,8 +2,8 @@ import Link from "next/link";
 import { ArrowRight, ShieldCheck, Zap, Eye, Sparkles } from "lucide-react";
 
 export const metadata = {
-  title: "About PaperPilot",
-  description: "Learn about the mission, values, and privacy-first approach behind the PaperPilot PDF toolkit.",
+  title: "About AmanPilot",
+  description: "Learn about the mission, values, and privacy-first approach behind the AmanPilot PDF toolkit.",
   alternates: { canonical: "/about" },
 };
 
@@ -35,13 +35,13 @@ export default function AboutPage() {
       <section className="border-b border-[var(--border-subtle)] bg-[radial-gradient(ellipse_at_top,rgba(79,70,229,0.08)_0,transparent_60%)]">
         <div className="mx-auto max-w-4xl px-5 py-16 text-center md:py-24 lg:px-8">
           <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-bold text-[var(--brand)] shadow-sm dark:border-indigo-900">
-            <Sparkles size={14} /> About Amanpilot
+            <Sparkles size={14} /> About AmanPilot
           </div>
           <h1 className="mt-6 text-4xl font-black tracking-tight text-[var(--text-ink)] sm:text-5xl">
             Documents shouldn’t slow you down.
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-[var(--text-muted)]">
-            Amanpilot is an independent software project built around a simple belief: everyday PDF tasks should be fast, intuitive, and respectful of your privacy.
+            AmanPilot is an independent software project built around a simple belief: everyday PDF tasks should be fast, intuitive, and respectful of your privacy.
           </p>
         </div>
       </section>
@@ -50,13 +50,13 @@ export default function AboutPage() {
       <section className="mx-auto max-w-3xl px-5 py-16 lg:px-8">
         <div className="space-y-6 text-base leading-8 text-[var(--text-muted)]">
           <h2 className="text-2xl font-black tracking-tight text-[var(--text-ink)] sm:text-3xl">
-            Why we built Amanpilot
+            Why we built AmanPilot
           </h2>
           <p>
             Most document tools today feel stuck between two extremes: heavy desktop suites that take minutes just to open, or cluttered websites buried under intrusive ads, forced sign-ups, and confusing paywalls just to merge two files.
           </p>
           <p>
-            We created Amanpilot to be the quiet, reliable alternative. Whether you are combining invoices, splitting a large report, rotating a scanned contract, or converting images into a clean PDF, our goal is to give you a focused workspace that gets the job done without friction.
+            We created AmanPilot to be the quiet, reliable alternative. Whether you are combining invoices, splitting a large report, rotating a scanned contract, or converting images into a clean PDF, our goal is to give you a focused workspace that gets the job done without friction.
           </p>
         </div>
       </section>
@@ -97,7 +97,7 @@ export default function AboutPage() {
             A work in progress, with honest labels
           </h2>
           <p>
-            We treat software craftsmanship seriously. Every active tool on Amanpilot is engineered as a real, tested workflow—and anything still in development is clearly marked as coming soon. We don’t pretend an unfinished conversion is ready, and we never charge for features that aren’t built yet.
+            We treat software craftsmanship seriously. Every active tool on AmanPilot is engineered as a real, tested workflow—and anything still in development is clearly marked as coming soon. We don’t pretend an unfinished conversion is ready, and we never charge for features that aren’t built yet.
           </p>
         </div>
 

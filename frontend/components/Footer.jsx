@@ -23,13 +23,13 @@ export function Footer() {
                                         "Aman",
                                         _jsx("span", {
                                             className: "-ml-2 text-brand",
-                                            children: "pilot",
+                                            children: "Pilot",
                                         }),
                                     ],
                                 }),
                                 _jsx("p", {
                                     className: "mt-4 max-w-sm text-sm leading-6 text-muted dark:text-slate-400",
-                                    children: "A calmer way to get everyday PDF tasks done. Your documents are processed privately and returned directly to you.",
+                                    children: "Your PDF Tools, Made Simple. Your documents are processed privately and returned directly to you.",
                                 }),
                             ],
                         }),
@@ -73,7 +73,7 @@ export function Footer() {
                     children: [
                         "\u00A9 ",
                         new Date().getFullYear(),
-                        " Amanpilot. An independent PDF toolkit.",
+                        " AmanPilot. An independent PDF toolkit.",
                     ],
                 }),
             ],

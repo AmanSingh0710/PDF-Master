@@ -27,7 +27,7 @@ export function Header() {
                 <Link
                     href="/"
                     className="group flex items-center gap-2.5 focus:outline-none"
-                    aria-label="PaperPilot home"
+                    aria-label="AmanPilot home"
                 >
                     <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand to-brand-dark text-white shadow-md shadow-brand/25 transition-transform duration-200 group-hover:scale-105">
                         <FileStack size={20} />
@@ -35,7 +35,7 @@ export function Header() {
                     <span className="text-[20px] font-extrabold tracking-tight text-ink dark:text-white">
                         Aman
                         <span className="bg-gradient-to-r from-brand to-indigo-500 bg-clip-text text-transparent">
-                            pilot
+                            Pilot
                         </span>
                     </span>
                 </Link>
