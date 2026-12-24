@@ -1,4 +1,3 @@
-import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 export const metadata = { title: "Frequently asked questions", alternates: { canonical: "/faq" } };
 const questions = [
     ["Are these PDF conversions real?", "Available operations are performed by the backend and return generated files. Tools marked Coming soon do not accept or process uploads."],
@@ -8,5 +7,34 @@ const questions = [
     ["Are premium plans or payments available?", "No. Billing is not enabled and no payments are collected."],
 ];
 export default function FaqPage() {
-    return _jsxs("div", { className: "mx-auto max-w-3xl px-5 py-16", children: [_jsx("p", { className: "text-xs font-extrabold uppercase tracking-[.18em] text-brand", children: "Help center" }), _jsx("h1", { className: "mt-3 text-4xl font-black text-ink dark:text-white", children: "Frequently asked questions" }), _jsx("div", { className: "mt-8 divide-y divide-slate-200 dark:divide-slate-800", children: questions.map(([question, answer]) => _jsxs("section", { className: "py-5", children: [_jsx("h2", { className: "font-bold text-ink dark:text-white", children: question }), _jsx("p", { className: "mt-2 text-sm leading-6 text-muted dark:text-slate-400", children: answer })] }, question)) })] });
+    return (
+        <div className="mx-auto max-w-5xl px-5 py-14 lg:px-8 lg:py-20">
+            <header className="mx-auto max-w-2xl text-center">
+                <p className="text-xs font-extrabold uppercase tracking-[.18em] text-brand">
+                    Help center
+                </p>
+                <h1 className="mt-3 font-heading text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">
+                    Frequently asked questions
+                </h1>
+                <p className="mt-4 text-base leading-7 text-body dark:text-slate-300">
+                    Helpful details about AmanPilot tools, files, and accounts.
+                </p>
+            </header>
+            <div className="mx-auto mt-10 max-w-3xl space-y-3">
+                {questions.map(([question, answer]) => (
+                    <section
+                        key={question}
+                        className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900"
+                    >
+                        <h2 className="font-heading font-bold text-ink dark:text-white">
+                            {question}
+                        </h2>
+                        <p className="mt-2 text-sm leading-6 text-muted dark:text-slate-400">
+                            {answer}
+                        </p>
+                    </section>
+                ))}
+            </div>
+        </div>
+    );
 }

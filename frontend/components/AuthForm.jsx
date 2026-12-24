@@ -54,7 +54,7 @@ export function AuthForm({ mode }) {
                         name: "name",
                         maxLength: 80,
                         autoComplete: "name",
-                        className: "mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-brand dark:border-slate-700 dark:bg-slate-950",
+                        className: "mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-ink outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-brand/10 dark:border-slate-700 dark:bg-slate-950 dark:text-white",
                     }),
                 ],
             }),
@@ -68,7 +68,7 @@ export function AuthForm({ mode }) {
                         name: "email",
                         maxLength: 254,
                         autoComplete: "email",
-                        className: "mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-brand dark:border-slate-700 dark:bg-slate-950",
+                        className: "mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-ink outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-brand/10 dark:border-slate-700 dark:bg-slate-950 dark:text-white",
                     }),
                 ],
             }),
@@ -83,7 +83,7 @@ export function AuthForm({ mode }) {
                         minLength: 10,
                         maxLength: 128,
                         autoComplete: mode === "login" ? "current-password" : "new-password",
-                        className: "mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 outline-none focus:border-brand dark:border-slate-700 dark:bg-slate-950",
+                        className: "mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-ink outline-none transition placeholder:text-slate-400 focus:border-brand focus:ring-4 focus:ring-brand/10 dark:border-slate-700 dark:bg-slate-950 dark:text-white",
                     }),
                     mode === "register" && _jsx("span", {
                         className: "mt-1 block text-xs font-normal text-muted",
@@ -93,12 +93,12 @@ export function AuthForm({ mode }) {
             }),
             error && _jsx("p", {
                 role: "alert",
-                className: "rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:bg-rose-950/40 dark:text-rose-300",
+                className: "rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-error dark:border-red-900 dark:bg-red-950/40 dark:text-red-300",
                 children: error,
             }),
             _jsxs("button", {
                 disabled: busy,
-                className: "flex w-full items-center justify-center gap-2 rounded-full bg-brand px-5 py-3.5 text-sm font-bold text-white hover:bg-brand-dark disabled:opacity-60",
+                className: "flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand to-indigo-600 px-5 py-3.5 text-sm font-bold text-white shadow-md shadow-brand/20 transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-60",
                 children: [
                     busy && _jsx(LoaderCircle, { size: 16, className: "animate-spin" }),
                     mode === "login" ? "Log in" : "Create account",

@@ -5,16 +5,16 @@ import { FileStack } from "lucide-react";
 export function Footer() {
     return (
         _jsxs("footer", {
-            className: "border-t border-slate-100 bg-white dark:border-slate-800 dark:bg-slate-950",
+            className: "border-t border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-950",
             children: [
                 _jsxs("div", {
-                    className: "mx-auto grid max-w-7xl gap-10 px-5 py-12 md:grid-cols-[1.5fr_1fr_1fr] lg:px-8",
+                    className: "mx-auto grid max-w-7xl gap-10 px-5 py-14 md:grid-cols-[1.5fr_1fr_1fr] lg:px-8 lg:py-16",
                     children: [
                         _jsxs("div", {
                             children: [
                                 _jsxs(Link, {
                                     href: "/",
-                                    className: "inline-flex items-center gap-2 font-extrabold text-ink dark:text-white",
+                                    className: "inline-flex items-center gap-2 font-heading text-lg font-extrabold text-ink dark:text-white",
                                     children: [
                                         _jsx("span", {
                                             className: "flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-white",
@@ -29,7 +29,7 @@ export function Footer() {
                                 }),
                                 _jsx("p", {
                                     className: "mt-4 max-w-sm text-sm leading-6 text-muted dark:text-slate-400",
-                                    children: "Your PDF Tools, Made Simple. Your documents are processed privately and returned directly to you.",
+                                    children: "Your PDF Tools, Made Simple. Straightforward tools for the everyday document tasks on your list.",
                                 }),
                             ],
                         }),
@@ -42,7 +42,8 @@ export function Footer() {
                                 _jsxs("div", {
                                     className: "mt-4 flex flex-col gap-3 text-sm text-muted dark:text-slate-400",
                                     children: [
-                                        _jsx(Link, { href: "/tools", children: "All tools" }),
+                                        _jsx(Link, { href: "/", children: "Home" }),
+                                        _jsx(Link, { href: "/tools", children: "All PDF tools" }),
                                         _jsx(Link, { href: "/pricing", children: "Pricing" }),
                                         _jsx(Link, { href: "/faq", children: "FAQ" }),
                                         _jsx(Link, { href: "/contact", children: "Contact" }),
@@ -73,7 +74,7 @@ export function Footer() {
                     children: [
                         "\u00A9 ",
                         new Date().getFullYear(),
-                        " AmanPilot. An independent PDF toolkit.",
+                        " AmanPilot. Your PDF Tools, Made Simple.",
                     ],
                 }),
             ],

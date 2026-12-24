@@ -10,20 +10,20 @@ export const metadata = {
 
 export default function PrivacyPage() {
     return (
-        <div className="bg-[var(--bg-page)] text-[var(--text-ink)]">
-            <article className="mx-auto max-w-3xl px-5 py-16">
-                <p className="text-xs font-extrabold uppercase tracking-[.18em] text-[var(--brand)]">
+        <div className="min-h-[65vh] bg-[var(--bg-page)] text-[var(--text-ink)]">
+            <article className="mx-auto max-w-3xl px-5 py-14 lg:py-20">
+                <p className="text-xs font-extrabold uppercase tracking-[.18em] text-brand">
                     Legal &amp; Copyright
                 </p>
-                <h1 className="mt-3 text-4xl font-black tracking-tight text-[var(--text-ink)]">
+                <h1 className="mt-3 font-heading text-4xl font-extrabold tracking-tight text-ink">
                     Privacy Policy &amp; Terms
                 </h1>
-                <p className="mt-2 text-sm text-[var(--text-muted)]">
+                <p className="mt-2 text-sm text-muted">
                     Last updated · December 2026
                 </p>
 
-                <div className="mt-8 space-y-8 text-sm leading-7 text-[var(--text-muted)]">
-                    <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-xs leading-6">
+                <div className="mt-8 space-y-8 rounded-3xl border border-slate-200/80 bg-white p-6 text-sm leading-7 text-body shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+                    <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-4 text-xs leading-6 text-slate-700 dark:border-indigo-900 dark:bg-indigo-950/30 dark:text-slate-300">
                         This policy explains how document workflows, account data, session cookies, and
                         copyright rights work on AmanPilot. Please review and customize the contact details
                         below before public launch; this page is provided for informational purposes and is not
@@ -31,7 +31,7 @@ export default function PrivacyPage() {
                     </div>
 
                     <section className="space-y-2">
-                        <h2 className="text-lg font-bold text-[var(--text-ink)]">
+                        <h2 className="text-lg font-bold text-ink">
                             1. Files You Process
                         </h2>
                         <p>
@@ -46,7 +46,7 @@ export default function PrivacyPage() {
                     </section>
 
                     <section className="space-y-2">
-                        <h2 className="text-lg font-bold text-[var(--text-ink)]">
+                        <h2 className="text-lg font-bold text-ink">
                             2. Account &amp; Operational Data
                         </h2>
                         <p>
@@ -61,12 +61,12 @@ export default function PrivacyPage() {
                     </section>
 
                     <section className="space-y-2">
-                        <h2 className="text-lg font-bold text-[var(--text-ink)]">
+                        <h2 className="text-lg font-bold text-ink">
                             3. Cookies &amp; Authentication
                         </h2>
                         <p>
                             When you sign in, AmanPilot uses an{" "}
-                            <code className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 text-xs font-semibold text-[var(--text-ink)]">
+                            <code className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 text-xs font-semibold text-ink">
                                 HttpOnly
                             </code>{" "}
                             session cookie to maintain your session securely. If you choose Google sign-in, your
@@ -75,7 +75,7 @@ export default function PrivacyPage() {
                     </section>
 
                     <section className="space-y-2">
-                        <h2 className="text-lg font-bold text-[var(--text-ink)]">
+                        <h2 className="text-lg font-bold text-ink">
                             4. Acceptable Use &amp; Service Availability
                         </h2>
                         <p>
@@ -90,7 +90,7 @@ export default function PrivacyPage() {
                     </section>
 
                     <section className="space-y-2">
-                        <h2 className="text-lg font-bold text-[var(--text-ink)]">
+                        <h2 className="text-lg font-bold text-ink">
                             5. Copyright &amp; Intellectual Property
                         </h2>
                         <p>
@@ -103,19 +103,19 @@ export default function PrivacyPage() {
                             copyright and intellectual property laws. You may not copy, scrape, redistribute, or
                             commercially exploit platform code or branding without permission.
                         </p>
-                        <p className="pt-1 font-semibold text-[var(--text-ink)]">
+                        <p className="pt-1 font-semibold text-ink">
                             © {new Date().getFullYear()} AmanPilot. All rights reserved.
                         </p>
                     </section>
 
                     <section className="space-y-2">
-                        <h2 className="text-lg font-bold text-[var(--text-ink)]">
+                        <h2 className="text-lg font-bold text-ink">
                             6. Contact &amp; Privacy Requests
                         </h2>
                         <p>
                             For privacy questions, account data requests, or copyright notices, reach out to the
                             site operator at{" "}
-                            <span className="font-medium text-[var(--text-ink)]">
+                            <span className="font-medium text-ink">
                                 privacy@amanpilot.example
                             </span>{" "}
                             (replace with your official monitored support address before launch).
@@ -125,13 +125,13 @@ export default function PrivacyPage() {
                     <div className="flex flex-wrap items-center gap-3 border-t border-[var(--border-subtle)] pt-6">
                         <Link
                             href="/about"
-                            className="btn-secondary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold"
+                            className="btn-secondary inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-ink transition hover:border-brand/30 hover:text-brand dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                         >
                             About AmanPilot
                         </Link>
                         <Link
                             href="/tools"
-                            className="btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold"
+                            className="btn-primary inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand to-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:-translate-y-0.5"
                         >
                             Explore tools <ArrowRight size={16} />
                         </Link>

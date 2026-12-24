@@ -119,11 +119,20 @@ export function HomeUploader() {
     }
 
     return (
-        <div className="rounded-[28px] border border-white/80 bg-white p-3 shadow-[0_30px_90px_rgba(54,56,131,.16)]">
+        <div className="rounded-[28px] border border-white/80 bg-white p-3 shadow-[0_30px_90px_rgba(54,56,131,.16)] dark:border-slate-700 dark:bg-slate-900">
+            <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-2">
+                <div>
+                    <p className="text-sm font-bold text-ink dark:text-white">Quick PDF action</p>
+                    <p className="mt-0.5 text-xs text-muted">Choose a file and an available tool</p>
+                </div>
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-brand dark:bg-slate-800">
+                    <Upload size={17} />
+                </span>
+            </div>
             <label
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={handleDrop}
-                className="group flex min-h-[205px] cursor-pointer flex-col items-center justify-center rounded-[21px] border-2 border-dashed border-violet-200 bg-violet-50/40 px-6 text-center transition hover:border-brand hover:bg-violet-50"
+                className="group flex min-h-[205px] cursor-pointer flex-col items-center justify-center rounded-[21px] border-2 border-dashed border-indigo-200 bg-gradient-to-br from-indigo-50/80 via-white to-cyan-50/70 px-6 text-center transition duration-200 hover:border-brand hover:from-indigo-50 hover:to-cyan-50 dark:border-slate-700 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800"
             >
                 <input
                     type="file"
@@ -137,7 +146,7 @@ export function HomeUploader() {
                         setProgressMessage("");
                     }}
                 />
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-brand shadow-sm group-hover:scale-105">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-brand shadow-md shadow-indigo-950/5 transition group-hover:-translate-y-0.5 group-hover:shadow-lg dark:bg-slate-800">
                     <Upload size={21} />
                 </span>
                 <span className="mt-3 font-bold text-ink">
@@ -160,7 +169,7 @@ export function HomeUploader() {
                         setProcessingState("");
                         setProgressMessage("");
                     }}
-                    className="min-w-0 flex-1 rounded-full border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-ink outline-none focus:border-brand"
+                    className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-ink outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/10 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                 >
                     <option value="repair">Refresh PDF structure</option>
                     <option value="rotate">Rotate pages</option>
@@ -172,7 +181,7 @@ export function HomeUploader() {
                     type="button"
                     disabled={!file || busy}
                     onClick={submit}
-                    className="inline-flex items-center justify-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-bold text-white transition hover:bg-brand-dark disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand to-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-brand/20 transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     {busy ? (
                         <>
@@ -193,7 +202,7 @@ export function HomeUploader() {
                         type="button"
                         onClick={cancelProcessing}
                         disabled={processingState === "Cancelling"}
-                        className="rounded-full border border-slate-200 px-5 py-3 text-sm font-bold text-ink disabled:opacity-50"
+                        className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-ink transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-white dark:hover:bg-slate-800"
                     >
                         {processingState === "Cancelling" ? "Cancelling…" : "Cancel"}
                     </button>
@@ -208,13 +217,13 @@ export function HomeUploader() {
             )}
 
             {error && (
-                <p role="alert" className="px-4 pb-3 text-sm text-rose-600">
+                <p role="alert" className="px-4 pb-3 text-sm text-error">
                     {error}
                 </p>
             )}
 
             <p className="flex items-center justify-center gap-1.5 pb-2 text-xs text-muted">
-                <ShieldCheck size={14} className="text-emerald-500" />
+                <ShieldCheck size={14} className="text-success" />
                 {"Private by design \u00B7 your files aren\u2019t publicly hosted"}
             </p>
 

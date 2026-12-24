@@ -412,8 +412,8 @@ export function ToolRunner({ tool }) {
 
     if (!tool.enabled) {
         return (
-            <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-card dark:border-slate-800 dark:bg-slate-900 md:p-12">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500 dark:bg-slate-800">
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-8 text-center shadow-card dark:border-slate-800 dark:bg-slate-900 md:p-12">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-50 to-cyan-50 text-brand dark:from-slate-800 dark:to-slate-800">
                     <ShieldCheck />
                 </div>
                 <h2 className="mt-5 text-xl font-extrabold text-ink dark:text-white">
@@ -427,7 +427,7 @@ export function ToolRunner({ tool }) {
                 <button
                     type="button"
                     onClick={() => router.push("/tools")}
-                    className="mt-6 rounded-full bg-brand px-5 py-3 text-sm font-bold text-white"
+                    className="mt-6 rounded-xl bg-gradient-to-r from-brand to-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-md shadow-brand/20 transition hover:-translate-y-0.5"
                 >
                     Browse available tools
                 </button>
@@ -437,8 +437,8 @@ export function ToolRunner({ tool }) {
 
     if (result) {
         return (
-            <div className="rounded-3xl border border-emerald-100 bg-white p-8 text-center shadow-card dark:border-emerald-900 dark:bg-slate-900">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-950">
+            <div className="rounded-3xl border border-green-100 bg-white p-8 text-center shadow-card dark:border-green-900 dark:bg-slate-900">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-green-50 text-success dark:bg-green-950">
                     <Check />
                 </div>
                 <h2 className="mt-5 text-xl font-extrabold text-ink dark:text-white">
@@ -448,7 +448,7 @@ export function ToolRunner({ tool }) {
                     {result.name}
                 </p>
                 {result.warnings?.length > 0 && (
-                    <ul className="mx-auto mt-4 max-w-2xl space-y-2 rounded-xl bg-amber-50 p-4 text-left text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                    <ul className="mx-auto mt-4 max-w-2xl space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-left text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
                         {result.warnings.map((warning) => (
                             <li key={warning}>{warning}</li>
                         ))}
@@ -466,7 +466,7 @@ export function ToolRunner({ tool }) {
                             setProgressMessage("The local download is no longer available.");
                             setError("The download expired. Process the file again to create a fresh result.");
                         }}
-                        className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-bold text-white hover:bg-brand-dark"
+                        className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand to-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-brand/20 transition hover:-translate-y-0.5 hover:shadow-lg"
                     >
                         <ArrowDownToLine size={17} />
                         Download file
@@ -474,7 +474,7 @@ export function ToolRunner({ tool }) {
                     <button
                         type="button"
                         onClick={reset}
-                        className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-5 py-3 text-sm font-bold text-ink hover:bg-slate-50 dark:border-slate-700 dark:text-white dark:hover:bg-slate-800"
+                        className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-ink transition hover:border-brand/30 hover:bg-slate-50 dark:border-slate-700 dark:text-white dark:hover:bg-slate-800"
                     >
                         <RotateCcw size={16} />
                         Process another
@@ -488,7 +488,7 @@ export function ToolRunner({ tool }) {
     }
 
     return (
-        <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+        <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-card sm:p-8 dark:border-slate-800 dark:bg-slate-900">
             <input
                 ref={inputRef}
                 type="file"
@@ -513,11 +513,11 @@ export function ToolRunner({ tool }) {
                         acceptFiles(event.dataTransfer.files);
                     }}
                     className={`flex min-h-[245px] w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed px-5 text-center transition ${dragging
-                        ? "border-brand bg-violet-50 dark:bg-violet-950/30"
-                        : "border-slate-200 bg-slate-50/70 hover:border-violet-300 dark:border-slate-700 dark:bg-slate-950"
+                        ? "border-brand bg-indigo-50 dark:bg-indigo-950/30"
+                        : "border-slate-200 bg-gradient-to-br from-slate-50 to-indigo-50/60 hover:border-brand/50 dark:border-slate-700 dark:from-slate-950 dark:to-slate-900"
                         }`}
                 >
-                    <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-brand shadow-sm dark:bg-slate-800">
+                    <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-brand shadow-md shadow-indigo-950/5 dark:bg-slate-800">
                         <Upload size={23} />
                     </span>
                     <span className="mt-4 text-base font-bold text-ink dark:text-white">
@@ -526,7 +526,7 @@ export function ToolRunner({ tool }) {
                     <span className="mt-1 text-sm text-muted dark:text-slate-400">
                         or browse files from your device
                     </span>
-                    <span className="mt-4 rounded-full bg-brand px-5 py-2.5 text-sm font-bold text-white">
+                    <span className="mt-4 rounded-xl bg-gradient-to-r from-brand to-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-brand/20">
                         Choose {tool.slug === "merge" ? "PDFs" : "file"}
                     </span>
                     <span className="mt-4 text-xs text-muted dark:text-slate-500">
@@ -549,18 +549,18 @@ export function ToolRunner({ tool }) {
                         <button
                             type="button"
                             onClick={() => inputRef.current?.click()}
-                            className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-xs font-bold text-ink dark:border-slate-700 dark:text-white"
+                            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-ink transition hover:border-brand/30 hover:bg-indigo-50/60 dark:border-slate-700 dark:text-white dark:hover:bg-slate-800"
                         >
                             <FilePlus2 size={15} />
                             Add files
                         </button>
                     </div>
 
-                    <ul className="max-h-52 divide-y divide-slate-100 overflow-auto rounded-xl border border-slate-100 dark:divide-slate-800 dark:border-slate-800">
+                    <ul className="max-h-52 divide-y divide-slate-100 overflow-auto rounded-2xl border border-slate-200/80 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-950">
                         {files.map((file, index) => (
                             <li
                                 key={`${file.name}-${index}`}
-                                className="flex items-center justify-between gap-3 px-4 py-3"
+                                className="flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-900"
                             >
                                 <span className="min-w-0 truncate text-sm font-medium text-ink dark:text-slate-200">
                                     {file.name}
@@ -576,7 +576,7 @@ export function ToolRunner({ tool }) {
                                             files.filter((_, itemIndex) => itemIndex !== index)
                                         )
                                     }
-                                    className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-rose-500"
+                                    className="rounded p-1 text-slate-400 transition hover:bg-slate-100 hover:text-error dark:hover:bg-slate-800"
                                 >
                                     <X size={17} />
                                 </button>
@@ -585,7 +585,7 @@ export function ToolRunner({ tool }) {
                     </ul>
 
                     {previewUrl && tool.slug !== "organize" && (
-                        <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+                        <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 shadow-sm dark:border-slate-700">
                             {tool.accepts === "pdf" ? (
                                 <iframe
                                     title={`Preview of ${files[0].name}`}
@@ -605,7 +605,7 @@ export function ToolRunner({ tool }) {
                     {tool.slug === "organize" && (
                         <section
                             aria-label="Visual PDF page organizer"
-                            className="mt-5 rounded-2xl border border-slate-200 p-4 dark:border-slate-700"
+                            className="mt-5 rounded-2xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-700 dark:bg-slate-950/50"
                         >
                             <div className="mb-4">
                                 <h3 className="font-bold text-ink dark:text-white">
@@ -647,7 +647,7 @@ export function ToolRunner({ tool }) {
                                             onDragEnd={() => {
                                                 draggedPageIndexRef.current = null;
                                             }}
-                                            className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-950"
+                                            className="flex min-w-0 items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900"
                                         >
                                             <GripVertical
                                                 size={18}
@@ -732,7 +732,7 @@ export function ToolRunner({ tool }) {
                                                                 )
                                                             )
                                                         }
-                                                        className="rounded-md border border-slate-200 p-1.5 text-rose-600 disabled:opacity-40 dark:border-slate-700"
+                                                        className="rounded-md border border-slate-200 p-1.5 text-error disabled:opacity-40 dark:border-slate-700"
                                                     >
                                                         <Trash2 size={15} />
                                                     </button>
@@ -934,7 +934,7 @@ export function ToolRunner({ tool }) {
             {error && (
                 <p
                     role="alert"
-                    className="mt-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"
+                    className="mt-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-error dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
                 >
                     {error}
                 </p>
@@ -942,7 +942,7 @@ export function ToolRunner({ tool }) {
 
             <div className="mt-6 flex flex-col items-start justify-between gap-4 border-t border-slate-100 pt-5 sm:flex-row sm:items-center dark:border-slate-800">
                 <p className="flex items-center gap-2 text-xs text-muted dark:text-slate-400">
-                    <ShieldCheck size={15} className="text-emerald-500" />
+                    <ShieldCheck size={15} className="text-success" />
                     Files are processed privately and not publicly hosted.
                 </p>
 
@@ -955,7 +955,7 @@ export function ToolRunner({ tool }) {
                             (organizerLoading || organizerPages.length === 0))
                     }
                     onClick={process}
-                    className="flex w-full items-center justify-center gap-2 rounded-full bg-brand px-7 py-3 text-sm font-bold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand to-indigo-600 px-7 py-3 text-sm font-bold text-white shadow-md shadow-brand/20 transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 >
                     {busy ? (
                         <>
