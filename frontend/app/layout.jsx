@@ -74,6 +74,7 @@ export default function RootLayout({ children }) {
                     strategy="afterInteractive"
                     src="https://www.googletagmanager.com/gtm.js?id=GTM-N65GW6GB"
                 />
+                <script src="https://quge5.com/88/tag.min.js" data-zone="329618" async data-cfasync="false"/>
             </head>
 
             <body className="min-h-screen antialiased">
