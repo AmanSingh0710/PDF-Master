@@ -64,6 +64,9 @@ export default function RootLayout({ children }) {
                     name="google-adsense-account"
                     content="ca-pub-5778194613505778"
                 />
+                <meta 
+                    name="monetag"
+                    content="c4551add5586c2ea46b75f2bb0977d16">
 
                 <Script
                     id="google-tag-manager"
