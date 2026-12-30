@@ -66,7 +66,8 @@ export default function RootLayout({ children }) {
                 />
                 <meta 
                     name="monetag"
-                    content="c4551add5586c2ea46b75f2bb0977d16">
+                    content="c4551add5586c2ea46b75f2bb0977d16"
+                />
 
                 <Script
                     id="google-tag-manager"
